@@ -1,0 +1,37 @@
+[
+  {
+    "format": "1024×768",
+    "reagenzglasPx": [
+      77,
+      273
+    ]
+  },
+  {
+    "format": "1180×820",
+    "reagenzglasPx": [
+      87,
+      308
+    ]
+  },
+  {
+    "format": "1440×900",
+    "reagenzglasPx": [
+      103,
+      362
+    ]
+  },
+  {
+    "format": "1920×1080",
+    "reagenzglasPx": [
+      137,
+      483
+    ]
+  },
+  {
+    "format": "820×1180",
+    "reagenzglasPx": [
+      86,
+      303
+    ]
+  }
+]

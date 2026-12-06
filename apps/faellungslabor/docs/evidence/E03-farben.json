@@ -1,0 +1,25 @@
+{
+  "methode": "Mittelwert der Bildschirmpixel im Bodensatz (dunkler Kontrastschirm), 1440×900",
+  "rgb": [
+    [
+      204,
+      205,
+      202
+    ],
+    [
+      196,
+      190,
+      161
+    ],
+    [
+      199,
+      190,
+      128
+    ]
+  ],
+  "gelbanteil": [
+    0.00909265667051132,
+    0.12624951941560936,
+    0.2625272331154684
+  ]
+}
