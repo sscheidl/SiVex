@@ -76,7 +76,7 @@ export function applyMatrix(positions: ArrayLike<number>, m: Mat3, pivot: Vec3):
 
 export function describeOp(op: TransformOp): string {
   if (op.kind === 'rotate') return `Drehung um die ${op.axis.toUpperCase()}-Achse um ${op.degrees.toLocaleString('de-DE')}°`;
-  return `Spiegelung an der ${op.plane.toUpperCase()}-Ebene`;
+  return `Spiegelung an der ${op.plane.toUpperCase()}-Ebene durch die Molekülmitte`;
 }
 
 /**

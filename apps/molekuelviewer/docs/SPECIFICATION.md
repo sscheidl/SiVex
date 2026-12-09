@@ -1,4 +1,4 @@
-# Molekülbetrachter (SiVex Molecular Viewer) 0.1.0 – Anforderungen und Umsetzung
+# Molekülbetrachter (SiVex Molecular Viewer) 0.1.1 – Anforderungen und Umsetzung
 
 Grundlage: Entwicklungsauftrag „SiVex Molecular Viewer V0.1“ und Ergänzung „UI/UX-Anforderungen“ (09.12.2026).
 Status je Anforderung: **umgesetzt** (mit Nachweis), **teilweise** (Einschränkung genannt), **offen** (nicht umgesetzt).
@@ -77,7 +77,7 @@ Die Renderer-Schnittstelle deckt Laden, Ebenen/Repräsentationen, Modellüberble
 | Anforderung | Status | Umsetzung |
 | --- | --- | --- |
 | Zwei unabhängig nutzbare Ansichten | umgesetzt | eigenes Molekül, eigene Ebenen, eigene Transformationen je Ansicht |
-| Optionale Kopplung Drehung, Zoom, Verschiebung, Darstellung | umgesetzt | Schalter „Gekoppelt“; Zoom und Verschiebung relativ zur jeweiligen Grundansicht |
+| Optionale Kopplung Drehung, Zoom, Verschiebung, Darstellung | umgesetzt | Schalter „Blickrichtung, Maßstab, Bildausschnitt, Darstellung“; Zoom und Verschiebung relativ zur jeweiligen Grundansicht, Verschiebung mit der Molekülgröße skaliert; Bearbeitungsziel „Bearbeiten A \| B“ im Dock; Projektion, Qualität und Hell/Dunkel bewusst global (Entscheidung Lehrkraft, 0.1.1) |
 | Individuelle Transformationen und Reset | umgesetzt | Werkzeugbereich wirkt auf die aktive Ansicht; Reset-Knopf je Ansicht |
 | Kennzeichnung der aktiven Ansicht | umgesetzt | Rahmen in Akzentfarbe, Etikett A/B, Hinweis im Werkzeugbereich |
 | Responsives Layout | umgesetzt | nebeneinander; im Hochformat (≤ 900 px) übereinander |
@@ -93,7 +93,7 @@ Die Renderer-Schnittstelle deckt Laden, Ebenen/Repräsentationen, Modellüberble
 | Nur lokale Verarbeitung | umgesetzt | Dateien werden im Browser gelesen; CSP `connect-src 'self'`; Test: keine externen Anfragen |
 | Katalog ≈ 40 Strukturen | umgesetzt | 47 Strukturen (40 klein, 7 Makromoleküle) in fünf Bereichen |
 | Quellen, IDs, Stereochemie, Lizenz | teilweise | `MOLEKUELDATEN.md`; PubChem-CIDs und experimentelle Gasphasenwerte **nicht online abgeglichen**; drei PDB-Dateien in älterer Revisionsform |
-| Asymmetrische vs. biologische Einheit | umgesetzt | Erkennung aus mmCIF/PDB, Umschalter nur bei Abweichung |
+| Asymmetrische vs. biologische Einheit | umgesetzt | Erkennung aus mmCIF/PDB, Umschalter nur bei Abweichung; in der biologischen Einheit sind Auswahl, Messen sowie Drehen und Spiegeln gesperrt (Entscheidung Lehrkraft, 0.1.1) |
 | Myoglobin als Teststruktur | **offen** | keine unveränderte Myoglobin-Datei erreichbar (siehe `MOLEKUELDATEN.md`) |
 
 ## 7. Benutzeroberfläche (Auftrag und UI/UX-Ergänzung)
@@ -106,14 +106,14 @@ Die Renderer-Schnittstelle deckt Laden, Ebenen/Repräsentationen, Modellüberble
 | Keine verschachtelten Dropdown- und Kontextmenüs | umgesetzt | kein `<select>`, keine Kontextmenüs; segmentierte Schaltflächen, Schalter, Regler |
 | Visuelle Vorschauen der Darstellungsformen | umgesetzt | eigene SVG-Vorschaubilder (Stab, Kugel-Stab, Kalotte, Bänder, Oberfläche …) |
 | Ebenenverwaltung | umgesetzt | Liste mit Vorschau, Sichtbarkeit, Farbe, Deckkraft, Bereich, Oberflächenart |
-| Erweiterte Einstellungen nur bei Bedarf | umgesetzt | „Werkzeuge“ als einblendbare Überlagerung (Ebenen, Bewegen, Ansicht, Info) |
+| Erweiterte Einstellungen nur bei Bedarf | umgesetzt | „Werkzeuge“ als einblendbare Überlagerung (Ebenen, Drehen & Spiegeln, Ansicht, Strukturinfo) |
 | Deutsche Fachbegriffe | umgesetzt | z. B. „Bänder“, „Rückgrat“, „Moleküloberfläche“, „Asymmetrische Einheit“ |
 | Funktionen je Molekültyp | umgesetzt | klein: Modellregler, H, Aromaten; Protein/Nukleinsäure: Schnellwahl, Farben, Liganden, Einheit |
-| Touch im ersten Entwurf | umgesetzt | Ziele ≥ 44 px (Test ≥ 36 px), Tippen-Auswahl, Gesten über NGL |
+| Touch im ersten Entwurf | umgesetzt | Ziele ≥ 44 px (Test in Dock, Kopfleiste und Werkzeugbereich; auch bei 320 × 568 px), Tippen-Auswahl, Gesten über NGL; einmaliger Einstiegshinweis |
 | Keine dauerhaften Seitenleisten, maximale 3D-Fläche | umgesetzt | schwebende Leisten; verdeckt 11,8 % (1440×900) bzw. 20,7 % (1080×810) |
 | Präsentationsmodus | umgesetzt | blendet alles bis auf „Beenden“ aus; Esc |
 | Ständig sichtbar: Molekülauswahl, Import, Einzel/Split, Darstellung, Regler, Zentrieren, Reset | umgesetzt | Kopfleiste und Dock |
-| Tooltips, Tastatur, Kontraste | umgesetzt | `title` + `aria-label`; Tastenkürzel; Fokusrahmen; Textkontraste nach WCAG berechnet: 4,6:1 (gedämpfter Text hell) bis 16:1; keine Messung auf Geräten |
+| Tooltips, Tastatur, Kontraste | umgesetzt | `title` + `aria-label`; Tastenkürzel; Pfeiltasten in Auswahlgruppen und Reitern; Fokus kehrt nach Dialogen zurück; Fokusrahmen; Textkontraste nach WCAG berechnet: 4,6:1 (gedämpfter Text hell) bis 16:1; keine Messung auf Geräten |
 | Kräftige Farben, plastische Schattierung, dezente Glanzlichter, Kantenglättung | umgesetzt | NGL-Impostoren, Rauheit 0,45, MSAA; im Ruhezustand 8-fach überabgetastetes Standbild (NGL) |
 | Qualitätsprofile Standard/Präsentation | umgesetzt | Standard: Pixeldichte ≤ 2, Qualität „medium“; Präsentation: Pixeldichte ≤ 3, „high“ |
 | Keine aufwendigen UI-Animationen, keine unnötigen Neuberechnungen | umgesetzt | keine CSS-Übergänge; Regler ändert nur Radien-Puffer (CPU ≈ 2 ms bei 4779 Atomen) |

@@ -6,7 +6,7 @@
   "topics": ["Molekülmodelle", "Räumlicher Bau", "Stereochemie", "Enantiomere", "Aromaten", "Proteine", "Nukleinsäuren", "Van-der-Waals-Radien"],
   "grades": [8, 9, 10, 11, 12, 13],
   "gradesNote": "Einsetzbar ab der Mittelstufe (räumlicher Bau einfacher Moleküle) bis zur Oberstufe (Stereochemie, Biomoleküle).",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "status": "prototype",
   "entry": "index.html",
   "engine": "NGL 2.5.0"

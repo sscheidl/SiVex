@@ -35,7 +35,9 @@ export function connectScorm(root: Window = window): ScormState {
     state.finished = true;
     try { api.LMSFinish(''); } catch { /* LMS nicht erreichbar */ }
   };
-  root.addEventListener('pagehide', finish);
+  // Kommt die Seite in den Back-Forward-Cache (persisted), kann sie unverändert zurückkehren:
+  // dann nicht abmelden, sonst liefe sie ohne gültige LMS-Sitzung weiter.
+  root.addEventListener('pagehide', (e: PageTransitionEvent) => { if (!e.persisted) finish(); });
   root.addEventListener('beforeunload', finish);
   return state;
 }

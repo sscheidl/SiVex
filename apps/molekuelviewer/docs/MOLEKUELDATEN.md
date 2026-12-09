@@ -27,31 +27,31 @@ Neu erzeugen: `npm run molecules` (`python3 -I tools/generate_small_molecules.py
 | Molekül | Bindungslänge | Winkel |
 | --- | --- | --- |
 | H₂O | 95,8 pm | 104,48° |
-| CO₂ | 116,0 pm | linear |
+| CO₂ | 116,2 pm | linear |
 | NH₃ | 101,2 pm | 106,67° (H–N–H) |
 | HCl | 127,46 pm | – |
 | O₂ | 120,75 pm | – |
 | N₂ | 109,77 pm | – |
 | CO | 112,83 pm | – |
-| SO₂ | 143,08 pm | 119,33° |
+| SO₂ | 143,2 pm | 119,5° |
 
-Quelle der Werte: NIST Computational Chemistry Comparison and Benchmark Database (CCCBDB), experimentelle Geometrien. **Die Werte wurden nach Literaturkenntnis eingetragen und nicht online gegen CCCBDB abgeglichen.** Abgleich vor Version 1.0 empfohlen.
+Quelle der Werte: NIST Computational Chemistry Comparison and Benchmark Database (CCCBDB), experimentelle Geometrien. Die Codex-Review vom 09.12.2026 hat alle acht Einträge online mit der CCCBDB abgeglichen ([Bericht](reviews/2026-12-09-codex-review-0.1.0.md)). CO₂ (vorher 116,0 pm) und SO₂ (vorher 143,08 pm, 119,33°) wurden in 0.1.1 auf die dort tabellierten Werte gesetzt; die übrigen sechs stimmen innerhalb der Rundung.
 
 ### Katalog
 
-Die PubChem-CIDs sind Identitätsverweise aus der Fachliteratur bzw. Erinnerung. **Ein Online-Abgleich war nicht möglich**, weil PubChem automatisierte Abrufe sperrt (robots.txt). Die chemische Identität ist unabhängig davon durch Summenformel und CIP-Deskriptoren gesichert, die der Generator prüft.
+Die PubChem-CIDs sind Identitätsverweise. Aus der Entwicklungsumgebung war PubChem nicht erreichbar. Die Codex-Review vom 09.12.2026 hat alle 40 CIDs über den InChIKey gegen PubChem geprüft; alle stimmen. Die chemische Identität ist zusätzlich durch Summenformel und CIP-Deskriptoren gesichert, die der Generator prüft.
 
 | Name | Formel | Bereich | PubChem-CID | Koordinaten | CIP (Atomnummer in der Datei) | SHA-256 (Anfang) |
 | --- | --- | --- | --- | --- | --- | --- |
 | Wasser | H₂O | anorganisch | 962 | exp. | – | 7e5a18200d859648 |
-| Kohlenstoffdioxid | CO₂ | anorganisch | 280 | exp. | – | 2ec68318c82fca20 |
+| Kohlenstoffdioxid | CO₂ | anorganisch | 280 | exp. | – | d77d8ae7bdaa41c7 |
 | Ammoniak | NH₃ | anorganisch | 222 | exp. | – | 70e687728ac096c5 |
 | Chlorwasserstoff | HCl | anorganisch | 313 | exp. | – | 05ee26226119b4de |
 | Sauerstoff | O₂ | anorganisch | 977 | exp. | – | b746fe83a3fd8f4e |
 | Stickstoff | N₂ | anorganisch | 947 | exp. | – | 8571406ed79d4ef3 |
 | Kohlenstoffmonoxid | CO | anorganisch | 281 | exp. | – | d1eb7c3831825131 |
 | Wasserstoffperoxid | H₂O₂ | anorganisch | 784 | MMFF94 | – | faf5df3d4dd9e70d |
-| Schwefeldioxid | SO₂ | anorganisch | 1119 | exp. | – | 072e62f451c08cbb |
+| Schwefeldioxid | SO₂ | anorganisch | 1119 | exp. | – | 2d3feda24ff2d20b |
 | Schwefelsäure | H₂SO₄ | anorganisch | 1118 | MMFF94 | – | e5cbdaddd17b0ea3 |
 | Salpetersäure | HNO₃ | anorganisch | 944 | MMFF94 | – | 0d2396c53446e3a8 |
 | Phosphorsäure | H₃PO₄ | anorganisch | 1004 | MMFF94 | – | 11659e95ddc78d48 |
@@ -107,7 +107,8 @@ Die Röntgenstrukturen stammen aus der Protein Data Bank (wwPDB). PDB-Daten steh
 **Einschränkungen dieser Dateien:**
 
 - 4HHB und 1EHZ sind nachweislich aktuelle RCSB-Dateien.
-- 1UBQ, 1CRN und 1EMA tragen noch das ältere Revisionsformat (`_database_PDB_rev`). Es sind ältere Dateiversionen; die Koordinaten können sich von der heutigen RCSB-Fassung (Remediation) in Metadaten unterscheiden.
+- 1UBQ, 1CRN und 1EMA tragen noch das ältere Revisionsformat (`_database_PDB_rev`). Es sind ältere Dateiversionen.
+- Abgleich durch die Codex-Review (09.12.2026) mit der aktuellen RCSB-Fassung: 1AKI, 1EHZ und 4HHB sind bytegleich; 1BNA, 1CRN, 1EMA und 1UBQ unterscheiden sich in Metadaten, die Atomkoordinaten sind identisch.
 - **Vor Version 1.0 alle sieben Dateien durch aktuelle Downloads von files.rcsb.org ersetzen** und die Prüfsummen hier eintragen. Der Unit-Test erzwingt den Eintrag.
 
 **Myoglobin fehlt.** Die Vorgabe nennt Myoglobin als Teststruktur. In keiner erreichbaren Quelle fand sich eine unveränderte Myoglobin-Datei: Die einzige gefundene (2MB5 in Acellera/moleculekit) ist ohne Kopfdaten und mit umbenannten Resten bearbeitet und wurde verworfen. Ersatzweise zeigt Hämoglobin dieselbe Globin-Faltung samt Häm. Nachtrag: 1MBN oder 1A6M (mmCIF) von files.rcsb.org laden, nach `public/molecules/` legen und einen Eintrag in `src/library/catalog.ts` ergänzen (siehe HANDOVER.md).

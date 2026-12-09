@@ -6,14 +6,18 @@
  *   Das Kalottenmodell zeigt die unskalierten Van-der-Waals-Radien.
  * - Bindungsstäbe: konstanter Radius je Stufe, zwischen den Stufen linear interpoliert.
  * Beim Stabmodell liegen die Kugeln vollständig innerhalb der Stabenden (s · r_vdW ≤ Stabradius
- * für alle Elemente mit r_vdW ≤ 2 Å), daher ist der Übergang ohne Sprung.
+ * für alle Elemente der Tabelle), daher ist der Übergang ohne Sprung.
  */
 export const STICK_RADIUS = 0.17;
 export const BALL_STICK_BOND_RADIUS = 0.11;
 export const BALL_SCALE = 0.28;
 export const SPACEFILL_SCALE = 1.0;
-/** Kugeln im Stabmodell bleiben im Stab verborgen: 0,08 · 2,0 Å = 0,16 Å < 0,17 Å */
-export const HIDDEN_SCALE = 0.08;
+/**
+ * Kugeln im Stabmodell bleiben in den Stabenden verborgen: 0,045 · r_vdW ≤ 0,17 Å für alle
+ * vdW-Radien bis 3,77 Å – das umfasst jedes Element der Tabelle (größter Wert: Fr 3,48 Å).
+ * (0.1.0 verwendete 0,08 und deckte nur Radien bis 2,1 Å ab; Kalium ragte heraus – Review W3.)
+ */
+export const HIDDEN_SCALE = 0.045;
 
 export const BLEND_STOPS = [
   { t: 0, label: 'Stabmodell' },

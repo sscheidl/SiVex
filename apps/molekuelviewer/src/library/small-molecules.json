@@ -13,7 +13,7 @@
    "type": "bent-central-first",
    "r": 0.958,
    "angle": 104.48,
-   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+   "source": "NIST CCCBDB, experimentelle Geometrie (Abgleich mit CCCBDB durch Codex-Review vom 09.12.2026)"
   },
   "displayFormula": "H2O"
  },
@@ -29,8 +29,8 @@
   "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 280",
   "experimental": {
    "type": "linear3",
-   "r": 1.16,
-   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+   "r": 1.162,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Abgleich mit CCCBDB durch Codex-Review vom 09.12.2026)"
   },
   "displayFormula": "CO2"
  },
@@ -48,7 +48,7 @@
    "type": "pyramidal",
    "r": 1.012,
    "angle": 106.67,
-   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+   "source": "NIST CCCBDB, experimentelle Geometrie (Abgleich mit CCCBDB durch Codex-Review vom 09.12.2026)"
   },
   "displayFormula": "NH3"
  },
@@ -65,7 +65,7 @@
   "experimental": {
    "type": "diatomic",
    "r": 1.2746,
-   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+   "source": "NIST CCCBDB, experimentelle Geometrie (Abgleich mit CCCBDB durch Codex-Review vom 09.12.2026)"
   },
   "displayFormula": "HCl"
  },
@@ -82,7 +82,7 @@
   "experimental": {
    "type": "diatomic",
    "r": 1.2075,
-   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+   "source": "NIST CCCBDB, experimentelle Geometrie (Abgleich mit CCCBDB durch Codex-Review vom 09.12.2026)"
   },
   "displayFormula": "O2"
  },
@@ -99,7 +99,7 @@
   "experimental": {
    "type": "diatomic",
    "r": 1.0977,
-   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+   "source": "NIST CCCBDB, experimentelle Geometrie (Abgleich mit CCCBDB durch Codex-Review vom 09.12.2026)"
   },
   "displayFormula": "N2"
  },
@@ -116,7 +116,7 @@
   "experimental": {
    "type": "diatomic",
    "r": 1.1283,
-   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+   "source": "NIST CCCBDB, experimentelle Geometrie (Abgleich mit CCCBDB durch Codex-Review vom 09.12.2026)"
   },
   "displayFormula": "CO"
  },
@@ -144,9 +144,9 @@
   "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 1119",
   "experimental": {
    "type": "bent-central-middle",
-   "r": 1.4308,
-   "angle": 119.33,
-   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+   "r": 1.432,
+   "angle": 119.5,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Abgleich mit CCCBDB durch Codex-Review vom 09.12.2026)"
   },
   "displayFormula": "SO2"
  },

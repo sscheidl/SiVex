@@ -86,6 +86,7 @@ export function parseMolfile(text: string): SmallParse {
 }
 
 function parseV3000(lines: string[], name: string, warnings: string[]): SmallParse {
+  const fail = (detail: string) => parseError('eine MOL/SDF-Datei (V3000)', null, detail);
   // Fortsetzungszeilen („-“ am Zeilenende) zusammenfügen
   const v: string[] = [];
   let buf = '';
@@ -94,29 +95,68 @@ function parseV3000(lines: string[], name: string, warnings: string[]): SmallPar
     const body = l.slice(7);
     if (body.endsWith('-')) buf += body.slice(0, -1); else { v.push(buf + body); buf = ''; }
   }
+  if (buf) throw fail('Fortsetzungszeile ohne Ende');
   const elements: string[] = [], charges: number[] = [], positions: number[] = [], names: string[] = [];
   const idMap = new Map<number, number>();
   const bonds: RawBond[] = [];
   let mode = '';
+  let counts: [number, number] | null = null;
+  const seen = { ctabBegin: false, ctabEnd: false, atomEnd: false, bondBegin: false, bondEnd: false };
+  let query = 0;
   for (const l of v) {
     const t = l.trim().split(/\s+/);
-    if (t[0] === 'BEGIN') { mode = t[1]; continue; }
-    if (t[0] === 'END') { mode = ''; continue; }
+    if (t[0] === 'BEGIN') {
+      if (t[1] === 'CTAB') seen.ctabBegin = true;
+      if (t[1] === 'BOND') seen.bondBegin = true;
+      mode = t[1];
+      continue;
+    }
+    if (t[0] === 'END') {
+      if (t[1] === 'CTAB') seen.ctabEnd = true;
+      if (t[1] === 'ATOM') seen.atomEnd = true;
+      if (t[1] === 'BOND') seen.bondEnd = true;
+      mode = '';
+      continue;
+    }
+    if (t[0] === 'COUNTS') {
+      const na = Number(t[1]), nb = Number(t[2]);
+      if (!Number.isInteger(na) || !Number.isInteger(nb) || na < 0 || nb < 0) throw fail('COUNTS-Zeile ungültig');
+      counts = [na, nb];
+      continue;
+    }
     if (mode === 'ATOM') {
       const id = Number(t[0]);
-      const el = normalizeSymbol(t[1]);
-      if (!el) throw new ImportError('parse', `Unbekanntes Element „${t[1]}“ (V3000-Atom ${id}).`, 'Pseudo- und Abfrageatome werden nicht unterstützt.');
-      const x = Number(t[2]), y = Number(t[3]), z = Number(t[4]);
-      if (![x, y, z].every(Number.isFinite)) throw parseError('eine MOL/SDF-Datei (V3000)', null, `Koordinaten von Atom ${id} ungültig`);
+      if (!Number.isInteger(id) || id < 1) throw fail(`Atomnummer „${t[0]}“ ungültig`);
+      if (idMap.has(id)) throw fail(`Atomnummer ${id} doppelt vergeben`);
+      const el = normalizeSymbol(t[1] ?? '');
+      if (!el) throw new ImportError('parse', `Unbekanntes Element „${t[1] ?? ''}“ (V3000-Atom ${id}).`, 'Pseudo- und Abfrageatome werden nicht unterstützt.');
+      const x = num3(t[2]), y = num3(t[3]), z = num3(t[4]);
+      if (![x, y, z].every(Number.isFinite)) throw fail(`Koordinaten von Atom ${id} ungültig`);
       const chg = t.find((s) => s.startsWith('CHG='));
+      const q = chg ? Number(chg.slice(4)) : 0;
+      if (!Number.isInteger(q)) throw fail(`Ladung von Atom ${id} ungültig`);
       idMap.set(id, elements.length);
-      elements.push(el); charges.push(chg ? Number(chg.slice(4)) : 0); positions.push(x, y, z); names.push('');
+      elements.push(el); charges.push(q); positions.push(x, y, z); names.push('');
     } else if (mode === 'BOND') {
       const type = Number(t[1]);
       const a = idMap.get(Number(t[2])), b = idMap.get(Number(t[3]));
-      if (a === undefined || b === undefined) throw parseError('eine MOL/SDF-Datei (V3000)', null, `Bindung ${t[0]} verweist auf ein unbekanntes Atom`);
+      if (!Number.isInteger(type) || type < 1 || type > 10) throw fail(`Bindung ${t[0]}: Bindungstyp „${t[1]}“ ungültig`);
+      if (a === undefined || b === undefined || a === b) throw fail(`Bindung ${t[0]} verweist auf ein unbekanntes Atom`);
+      if (type > 4) query++;
       bonds.push({ a, b, order: type === 2 ? 2 : type === 3 ? 3 : 1, aromatic: type === 4 });
     }
   }
+  if (!seen.ctabBegin || !seen.ctabEnd) throw fail('Block BEGIN/END CTAB fehlt oder ist unvollständig');
+  if (!counts) throw fail('COUNTS-Zeile fehlt');
+  if (!seen.atomEnd) throw fail('Atomblock nicht abgeschlossen (END ATOM fehlt)');
+  if (seen.bondBegin && !seen.bondEnd) throw fail('Bindungsblock nicht abgeschlossen (END BOND fehlt)');
+  if (elements.length !== counts[0]) throw fail(`COUNTS nennt ${counts[0]} Atome, gefunden wurden ${elements.length}`);
+  if (bonds.length !== counts[1]) throw fail(`COUNTS nennt ${counts[1]} Bindungen, gefunden wurden ${bonds.length}`);
+  if (query) warnings.push(`${query} Abfrage-Bindung(en) (Typ 5–10) wurden als Einfachbindung gelesen.`);
   return { name, elements, charges, positions, names, bonds, warnings, bondsFromFile: true };
+}
+
+/** Zahl aus einem Token; fehlende oder leere Felder ergeben NaN statt 0. */
+function num3(s: string | undefined): number {
+  return s === undefined || s.trim() === '' ? NaN : Number(s);
 }

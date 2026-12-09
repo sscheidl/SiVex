@@ -1,20 +1,31 @@
-# Übergabe zur Prüfung (Codex) – Molekülbetrachter 0.1.0
+# Übergabe zur Prüfung (Codex) – Molekülbetrachter 0.1.1
 
-Branch `feature/molecular-viewer-0.1` · Basis `main` fa74368 · Stand 09.12.2026
+Branch `fix/molekuelviewer-0.1.1` (auf `feature/molecular-viewer-0.1`) · Stand 09.12.2026
+
+## Was sich seit der Review von 0.1.0 geändert hat
+
+Die Codex-Review liegt unter [`docs/reviews/2026-12-09-codex-review-0.1.0.md`](docs/reviews/2026-12-09-codex-review-0.1.0.md). Der Abschnitt „Korrekturen nach der Codex-Review“ in [`docs/TESTBERICHT.md`](docs/TESTBERICHT.md) ordnet jedem Befund die Korrektur, den Regressionstest und den Status zu. Entscheidungen der Lehrkraft: biologische Einheit sperren (statt Instanzgeometrie), Projektion global, UI-Vorschlag umgesetzt.
+
+Bitte besonders prüfen:
+
+- `NglRenderer.load` (transaktional) und `sdf-writer.ts` (V3000 ab 1000 Atomen/Bindungen)
+- `Pane.assemblyLocked` und die Sperre im Reiter „Drehen & Spiegeln“
+- `App.setSplit`, `App.syncCamera` (Skalierung der Verschiebung), `NglRenderer.rebaseHome`
+- Tastaturführung (`App.roving`) und Fokusrückgabe
 
 ## Schnellstart für die Prüfung
 
 ```bash
 cd apps/molekuelviewer
 npm ci --ignore-scripts
-npm run build && npm test                       # 93 Unit-Tests
+npm run build && npm test                       # Unit-Tests
 npm run package -- --no-build                   # release/*.zip, SHA256SUMS.txt
-CHROME_PATH=/pfad/zu/chrome npx playwright test # 43 Browser-Tests (Chromium Desktop + iPad-Emulation)
+CHROME_PATH=/pfad/zu/chrome npx playwright test # Browser-Tests (Chromium Desktop + iPad-Emulation)
 PW_ALL_BROWSERS=1 npx playwright test           # zusätzlich Firefox/WebKit, falls installiert
 node scripts/serve.mjs dist/molekuelviewer 4175 /unterordner/   # manuell: http://127.0.0.1:4175/unterordner/
 ```
 
-Diagnosezugriff im Browser: `window.sivexViewer.app.debugState()`. Für Tests stehen `testHooks.panes[i].view` (NglRenderer) und `.component.structure` (NGL) bereit.
+Diagnosezugriff im Browser nur mit `?test=1` in der Adresse: `window.sivexViewer.app.debugState()`. Für Tests stehen `testHooks.panes[i].view` (NglRenderer) und `.component.structure` (NGL) bereit. Ohne `?test=1` gibt es kein globales Objekt; der Helfer `openApp` in `tests/e2e/helpers.ts` hängt den Parameter selbst an.
 
 ## Wo prüfen
 
@@ -49,8 +60,8 @@ Diagnosezugriff im Browser: `window.sivexViewer.app.debugState()`. Für Tests st
   2. Eintrag in `src/library/catalog.ts` (`macroEntries`) ergänzen.
   3. SHA-256 in `docs/MOLEKUELDATEN.md` eintragen.
   4. In `library.test.ts` die Kennung zur Liste hinzufügen.
-- **PubChem-CIDs und experimentelle Gasphasenwerte (CCCBDB) sind nicht online abgeglichen.** Die Identität ist über Summenformel und CIP-Prüfung abgesichert.
-- **Drei PDB-Dateien liegen in älterer Revisionsform vor** (1UBQ, 1CRN, 1EMA). Alle sieben vor 1.0 durch aktuelle RCSB-Downloads ersetzen.
+- PubChem-CIDs und CCCBDB-Werte hat die Codex-Review online abgeglichen; CO₂ und SO₂ sind in 0.1.1 korrigiert.
+- **Vier PDB-Dateien liegen in älterer Fassung vor** (1BNA, 1CRN, 1EMA, 1UBQ): Metadaten weichen von RCSB ab, Koordinaten identisch (Codex-Abgleich). Vor 1.0 durch aktuelle RCSB-Downloads ersetzen.
 - **Butan liegt gauche statt anti vor** (berechnete Konformation).
 
 **Technik:**
@@ -62,7 +73,9 @@ Diagnosezugriff im Browser: `window.sivexViewer.app.debugState()`. Für Tests st
 - Durchscheinende Oberflächen zeigen NGL-typische Sortierartefakte (feine Streifen an Überlappungen).
 - Der Bildexport speichert in der geteilten Ansicht nur die aktive Ansicht.
 - `file://`: läuft in Chrome; Firefox und Safari ungetestet. Risiko (ungetestet): Safari könnte Web-Worker aus `blob:` unter `file://` verweigern.
-- Schmale Telefone (< 640 px) sind gestaltet, aber nicht systematisch geprüft.
+- Telefone: 320 × 568 px ist per Layouttest geprüft (alles sichtbar, Ziele ≥ 44 px); ein echtes Telefon nicht.
+- Biologische Einheit: Auswahl, Messen, Drehen und Spiegeln sind gesperrt. Eine Instanzgeometrie (Operatoren auf transformierte Koordinaten anwenden) wäre der Ausbau für später.
+- SCORM-Schemata: libxml2 meldet zu `ims_xml.xsd` die bekannte Warnung „xml namespace URI cannot be the default namespace“, validiert das Manifest aber. Ob mebis das Paket akzeptiert, ist offen.
 
 **Abweichungen von SiVex-Konventionen (begründet):**
 

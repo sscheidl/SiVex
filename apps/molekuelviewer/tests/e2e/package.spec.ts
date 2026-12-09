@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
 import type { Server } from 'node:http';
 import { createServer } from '../../scripts/serve.mjs';
 
@@ -55,10 +56,19 @@ test.describe('SCORM-1.2-Paket und Web-ZIP', () => {
     expect(manifest).toMatch(/adlcp:scormtype="sco" href="index\.html"/);
     expect(manifest).toMatch(/<organizations default="ORG-MOLEKUELVIEWER">/);
     const listed = [...manifest.matchAll(/<file href="([^"]+)"\/>/g)].map((m) => m[1]).sort();
-    const present = [...z.keys()].filter((n) => n !== 'imsmanifest.xml').sort();
+    const schemas = ['adlcp_rootv1p2.xsd', 'ims_xml.xsd', 'imscp_rootv1p1p2.xsd', 'imsmd_rootv1p2p1.xsd'];
+    // Jedes per schemaLocation referenzierte Schema liegt im Paketstamm
+    for (const ref of manifest.match(/\S+\.xsd/g) ?? []) expect(z.has(ref), ref).toBe(true);
+    for (const f of schemas) expect(z.get(f)!.equals(fs.readFileSync(path.join(APP, 'scorm12-schemas', f))), f).toBe(true);
+    const present = [...z.keys()].filter((n) => n !== 'imsmanifest.xml' && !schemas.includes(n)).sort();
     expect(listed).toEqual(present);
     expect(present).toContain('index.html');
     expect(present).toContain('LIZENZEN.txt'); // Lizenztexte gebündelter Bibliotheken (BSD verlangt Mitlieferung)
+    expect(present).toContain('MOLEKUELDATEN.md');
+    const lic = z.get('LIZENZEN.txt')!.toString('utf8');
+    expect(lic).toContain(fs.readFileSync(path.join(APP, '../../LICENSE'), 'utf8').trim()); // vollständiger SiVex-MIT-Text
+    expect(lic).toMatch(/colorbrewer/i); // Zusatzhinweis chroma-js/LICENSE-colors
+    for (const name of ['ngl', 'three', 'molstar', 'chroma-js', 'signals', 'sprintf-js', 'tslib', 'lucide']) expect(lic).toContain(`${name} `);
     expect(present.every((n) => !n.startsWith('/') && !n.includes('..'))).toBe(true);
     // Jede Katalogdatei liegt als Original und als Datenskript bei
     const cat = JSON.parse(fs.readFileSync(path.join(APP, 'src/library/small-molecules.json'), 'utf8')) as Array<{ id: string }>;
@@ -106,6 +116,30 @@ test.describe('SCORM-1.2-Paket und Web-ZIP', () => {
     }
   });
 
+  test('Manifest besteht die XSD-Prüfung gegen die mitgelieferten Schemata (xmllint)', () => {
+    let xmllint = '';
+    try { xmllint = execFileSync('which', ['xmllint']).toString().trim(); } catch { /* nicht installiert */ }
+    test.skip(!xmllint, 'xmllint nicht installiert');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sivex-xsd-'));
+    try {
+      const z = readZip(SCORM);
+      for (const n of [...z.keys()].filter((k) => k === 'imsmanifest.xml' || k.endsWith('.xsd'))) fs.writeFileSync(path.join(dir, n), z.get(n)!);
+      // Sammelschema: libxml2 lädt mit --schema nur einen Namensraum
+      fs.writeFileSync(path.join(dir, 'pruefung.xsd'), `<?xml version="1.0"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:sivex:pruefung">
+  <xsd:import namespace="http://www.imsproject.org/xsd/imscp_rootv1p1p2" schemaLocation="imscp_rootv1p1p2.xsd"/>
+  <xsd:import namespace="http://www.adlnet.org/xsd/adlcp_rootv1p2" schemaLocation="adlcp_rootv1p2.xsd"/>
+  <xsd:import namespace="http://www.imsglobal.org/xsd/imsmd_rootv1p2p1" schemaLocation="imsmd_rootv1p2p1.xsd"/>
+</xsd:schema>`);
+      const r = execFileSync(xmllint, ['--noout', '--schema', 'pruefung.xsd', 'imsmanifest.xml'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      expect(r).toBe('');
+    } catch (e: any) {
+      // xmllint schreibt „validates“ auf stderr; ein Fehler hätte Exit-Code ≠ 0
+      if (e?.status !== undefined) throw new Error(String(e.stderr));
+      throw e;
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
   test('entpacktes Web-ZIP läuft ohne Server (file://), einschließlich Katalog und Oberflächen', async ({ page }) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sivex-web-'));
     extract(readZip(WEB), dir);
@@ -113,7 +147,7 @@ test.describe('SCORM-1.2-Paket und Web-ZIP', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     try {
-      await page.goto('file://' + path.join(dir, 'molekuelviewer/index.html') + '?molekuel=ubiquitin');
+      await page.goto('file://' + path.join(dir, 'molekuelviewer/index.html') + '?molekuel=ubiquitin&test=1');
       await page.waitForFunction(() => (window as any).sivexViewer?.app.debugState().panes[0].stats?.atoms === 660, null, { timeout: 30000 });
       await page.click('[data-key=preset-surface]');
       await page.waitForTimeout(3000);
@@ -123,8 +157,14 @@ test.describe('SCORM-1.2-Paket und Web-ZIP', () => {
     }
   });
 
+  test('ohne ?test=1 gibt es keinen Testzugriff auf die App', async ({ page }) => {
+    await page.goto('/schule/chemie/molekuele/?molekuel=wasser');
+    await expect(page.locator('.mol-chip')).toContainText('Wasser', { timeout: 30000 });
+    expect(await page.evaluate(() => typeof (window as any).sivexViewer)).toBe('undefined');
+  });
+
   test('ohne LMS (Standalone) wird kein SCORM-Aufruf versucht', async ({ page }) => {
-    await page.goto('/schule/chemie/molekuele/');
+    await page.goto('/schule/chemie/molekuele/?test=1');
     await page.waitForFunction(() => (window as any).sivexViewer?.scorm);
     expect(await page.evaluate(() => (window as any).sivexViewer.scorm)).toEqual({ available: false, initialized: false, finished: false });
   });

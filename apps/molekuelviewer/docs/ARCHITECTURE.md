@@ -45,7 +45,7 @@ Abhängigkeiten zeigen nur nach unten: `ui → renderer/types, core, library`; `
 
 **Strukturtransformation:** `TransformStack` berechnet aus den Originalkoordinaten und der Operationsfolge ein neues Koordinatenfeld (Bezugspunkt: Schwerpunkt der Originale). Der Adapter übergibt es mit `structure.updatePosition()`. Die Kamera bleibt dabei unberührt. Rückgängig rechnet stets vom Original aus, es sammeln sich also keine Rundungsfehler an.
 
-**Kamera:** NGL-Viewer (rotationGroup, translationGroup, cameraDistance). Die Kopplung zweier Ansichten liest den Zustand der Quelle und setzt ihn in der Zielansicht mit `changed(skipSignal = true)`. Dadurch löst die Zielansicht kein eigenes Ereignis aus, und es entsteht keine Schleife. Drehung wird absolut übernommen, Verschiebung und Zoom relativ zur jeweiligen Grundansicht, damit Moleküle unterschiedlicher Größe im Bild bleiben.
+**Kamera:** NGL-Viewer (rotationGroup, translationGroup, cameraDistance). Die Kopplung zweier Ansichten liest den Zustand der Quelle und setzt ihn in der Zielansicht mit `changed(skipSignal = true)`. Dadurch löst die Zielansicht kein eigenes Ereignis aus, und es entsteht keine Schleife. Drehung wird absolut übernommen, Verschiebung und Zoom relativ zur jeweiligen Grundansicht, damit Moleküle unterschiedlicher Größe im Bild bleiben. Der Versatz wird dabei mit dem Verhältnis der Grundansichts-Abstände skaliert: Eine Verschiebung um ein Viertel der Bildbreite bleibt in beiden Ansichten ein Viertel. Nur Laden und „Ansicht zurücksetzen“ legen die Grundansicht fest; „Zentrieren“ ändert sie nicht. Nach Größenänderungen (Fenster, Wechsel Einzelansicht/Vergleichen) bestimmt `rebaseHome()` die Grundansicht für die neue Bildgröße neu, ohne den sichtbaren Blick zu ändern; Kamerasignale sind dabei stummgeschaltet. Beim Aktivieren des Vergleichs startet B in seiner eigenen Grundansicht und übernimmt anschließend über dieselbe Kopplungslogik nur die gekoppelten Anteile von A.
 
 **Startausrichtung:** Kamera so gedreht, dass die längste Ausdehnung des Moleküls waagerecht und die zweitlängste senkrecht liegt (Hauptachsen der Atomverteilung). Benzol erscheint so von vorn, DNA von der Seite. „Zurücksetzen“ kehrt dorthin zurück; die Standardansichten beziehen sich dagegen auf die Achsen der Datei.
 
@@ -55,7 +55,7 @@ Eine Ebene „Atommodell“ besteht aus zwei NGL-Darstellungen: Stäbe (`licoric
 
 | t | Kugelfaktor auf r(vdW) | Stabradius |
 | --- | --- | --- |
-| 0 (Stab) | 0,08 – Kugeln liegen im Stab verborgen | 0,17 Å |
+| 0 (Stab) | 0,045 – Kugeln liegen bis 3,77 Å vdW-Radius im Stab verborgen (alle Elemente; Fr 3,48 Å) | 0,17 Å |
 | 1 (Kugel-Stab) | 0,28 | 0,11 Å |
 | 2 (Kalotte) | 1,00 – unskalierte vdW-Radien | 0,11 Å (im Inneren) |
 

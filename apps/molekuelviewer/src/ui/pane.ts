@@ -2,7 +2,7 @@
  * Eine Molekülansicht (Bereich A oder B) mit eigenem Renderer, eigenem Molekül,
  * eigenen Ebenen und eigenen Strukturtransformationen.
  */
-import { importBytes, importText, ImportError, TransformStack, formulaOf, distance, angle, type Molecule, type TransformOp } from '../core';
+import { importBytes, importText, ImportError, LIMITS, TransformStack, formulaOf, distance, angle, type Molecule, type TransformOp } from '../core';
 import { fetchEntryText, type CatalogEntry } from '../library/catalog';
 import type { AtomInfo, LayerSpec, MoleculeRenderer, RenderOptions, RendererFactory, StandardView } from '../renderer/types';
 import { classify, defaultLayers, type MoleculeClass } from './presets';
@@ -83,6 +83,10 @@ export class Pane {
   }
 
   async loadFile(file: File): Promise<void> {
+    // Größe vor dem Einlesen prüfen: sehr große Dateien gar nicht erst in den Speicher holen
+    if (file.size > LIMITS.maxBytes) {
+      throw new ImportError('too-large', `Die Datei ist zu groß (${(file.size / 1048576).toFixed(1)} MB; höchstens ${LIMITS.maxBytes / 1048576} MB).`);
+    }
     await this.load(async () => importBytes(file.name, new Uint8Array(await file.arrayBuffer())), { kind: 'file', fileName: file.name });
   }
 
@@ -95,13 +99,12 @@ export class Pane {
     const seq = ++this.loadSeq;
     this.loading = true;
     this.emit();
-    let rendererTouched = false;
     try {
       const m = await get();
       if (seq !== this.loadSeq) return;
       const d = defaultLayers(m);
       const opts: RenderOptions = { ...this.options, assembly: 'AU', showHydrogens: this.options.showHydrogens };
-      rendererTouched = true;
+      // Der Renderer lädt transaktional: Scheitert er, bleibt die bisherige Struktur samt Zustand erhalten
       const view = await this.view.load(m, d.layers, d.blend, opts);
       if (seq !== this.loadSeq) return;
       this.molecule = m;
@@ -114,15 +117,12 @@ export class Pane {
       this.selection = [];
       this.spinning = false;
     } catch (e) {
-      if (seq !== this.loadSeq) return;
+      // Überholt oder Ansicht inzwischen geschlossen: regulärer Abbruch, keine Fehlermeldung
+      if (seq !== this.loadSeq || this.disposed) return;
       if (e instanceof Error && e.message === 'abgebrochen') return;
-      if (rendererTouched) {
-        // Die alte Struktur wurde bereits entfernt: Zustand konsistent leeren
-        this.molecule = null; this.source = null; this.layers = []; this.transforms = null; this.selection = [];
-      }
       throw e instanceof ImportError ? e : new ImportError('parse', 'Das Molekül konnte nicht angezeigt werden.', e instanceof Error ? e.message : String(e));
     } finally {
-      if (seq === this.loadSeq) { this.loading = false; this.emit(); }
+      if (seq === this.loadSeq && !this.disposed) { this.loading = false; this.emit(); }
     }
   }
 
@@ -144,13 +144,27 @@ export class Pane {
   setOptions(o: Partial<RenderOptions>): void {
     this.options = { ...this.options, ...o };
     this.view.setOptions(o);
+    // Ausgeblendete H-Atome bzw. die biologische Einheit: Auswahl darf nichts Unsichtbares bzw. Mehrdeutiges enthalten
+    if (o.showHydrogens === false && this.selection.some((a) => a.element === 'H')) {
+      this.selection = this.selection.filter((a) => a.element !== 'H');
+      this.view.setHighlight(this.selection.map((a) => a.index));
+    }
+    if (o.assembly === 'BU1' && this.selection.length) { this.selection = []; this.view.setHighlight([]); }
+    if (o.assembly !== undefined) this.lockedPickHint = false;
     this.emit();
   }
+
+  /**
+   * In einer abweichenden biologischen Einheit zeigt die Engine mehrere Kopien derselben Atome.
+   * Auswahl, Messung und Strukturbewegung beziehen sich bisher nur auf die asymmetrische Einheit
+   * und wären dort mehrdeutig bzw. geometrisch falsch – sie sind deshalb gesperrt (Review W1).
+   */
+  get assemblyLocked(): boolean { return this.options.assembly === 'BU1'; }
 
   // ---------------------------------------------------------------- Strukturtransformationen
 
   applyTransform(op: TransformOp): void {
-    if (!this.transforms) return;
+    if (!this.transforms || this.assemblyLocked) return;
     this.transforms.push(op);
     this.view.setPositions(this.transforms.positions());
     this.refreshSelection();
@@ -158,7 +172,7 @@ export class Pane {
   }
 
   undoTransform(): void {
-    if (!this.transforms?.canUndo) return;
+    if (!this.transforms?.canUndo || this.assemblyLocked) return;
     this.transforms.undo();
     this.view.setPositions(this.transforms.positions());
     this.refreshSelection();
@@ -185,7 +199,15 @@ export class Pane {
 
   // ---------------------------------------------------------------- Auswahl und Messung
 
+  /** Tippen auf ein Atom in der gesperrten biologischen Einheit: Hinweis anzeigen statt auswählen */
+  lockedPickHint = false;
+
   private pick(info: AtomInfo | null): void {
+    if (this.assemblyLocked) {
+      const show = !!info;
+      if (show !== this.lockedPickHint) { this.lockedPickHint = show; this.emit(); }
+      return;
+    }
     if (!info) { if (this.selection.length) this.clearSelection(); return; }
     const existing = this.selection.findIndex((s) => s.index === info.index);
     if (existing >= 0) this.selection.splice(existing, 1);
@@ -225,19 +247,27 @@ export class Pane {
   /** Baut den Renderer nach einem Verlust des WebGL-Kontexts neu auf und stellt den Zustand wieder her. */
   async rebuild(): Promise<void> {
     const cam = this.renderer?.getCamera();
-    const state = { molecule: this.molecule, layers: this.layers, blend: this.blend, options: this.options, positions: this.transforms?.positions() };
+    const state = {
+      molecule: this.molecule, layers: this.layers, blend: this.blend, options: this.options,
+      positions: this.transforms?.positions(), selection: this.selection.map((a) => a.index), spinning: this.spinning,
+    };
     this.destroyRenderer();
     this.createRenderer();
     this.contextLost = false;
     if (state.molecule) {
+      // Gemeinsamer Wiederherstellungspfad: Struktur, Transformation, Kamera, Auswahl, Drehen
       await this.view.load(state.molecule, state.layers, state.blend, state.options);
       if (state.positions && this.transforms?.canUndo) this.view.setPositions(state.positions);
       if (cam) this.view.applyCamera(cam, { rotation: true, zoom: true, translation: true });
+      if (state.selection.length) this.view.setHighlight(state.selection);
+      if (state.spinning) this.view.setSpin(true);
     }
     this.emit();
   }
 
   resize(): void { this.renderer?.resize(); }
+  /** Nach Größenänderung: Bezug der Kopplung an die neue Bildgröße anpassen */
+  rebaseHome(): void { this.renderer?.rebaseHome(); }
 
   private destroyRenderer(): void {
     this.unsubscribe.forEach((u) => u());
@@ -246,7 +276,10 @@ export class Pane {
     this.renderer = null;
   }
 
+  private disposed = false;
+
   dispose(): void {
+    this.disposed = true;
     this.loadSeq++;
     this.destroyRenderer();
     this.listeners.clear();

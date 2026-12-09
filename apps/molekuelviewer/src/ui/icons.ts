@@ -2,7 +2,7 @@
 import {
   createElement, Atom, FolderOpen, Columns2, Square, Presentation, Sun, Moon, SlidersHorizontal, RotateCcw, Crosshair,
   Camera, Undo2, FlipHorizontal2, FlipVertical2, Layers, Eye, EyeOff, Trash2, Plus, X, Info, Move3d, Link, Unlink,
-  Maximize, Minimize, Search, CircleHelp, Rotate3d, Orbit, Axis3d, ImageDown, Ruler, Box, ChevronDown, TriangleAlert, RefreshCw,
+  Maximize, Minimize, Search, CircleHelp, Rotate3d, Orbit, Axis3d, ImageDown, Ruler, Box, ChevronDown, TriangleAlert, RefreshCw, Pointer,
   type IconNode,
 } from 'lucide';
 
@@ -12,7 +12,7 @@ const ICONS = {
   mirrorV: FlipVertical2, layers: Layers, eye: Eye, eyeOff: EyeOff, trash: Trash2, plus: Plus, close: X, info: Info,
   move3d: Move3d, link: Link, unlink: Unlink, maximize: Maximize, minimize: Minimize, search: Search, help: CircleHelp,
   rotate3d: Rotate3d, spin: Orbit, axes: Axis3d, image: ImageDown, ruler: Ruler, box: Box, chevron: ChevronDown,
-  warning: TriangleAlert, reload: RefreshCw,
+  warning: TriangleAlert, reload: RefreshCw, hand: Pointer,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;

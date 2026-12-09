@@ -62,6 +62,16 @@ export class App {
   private renderQueued = false;
   private resizeObserver: ResizeObserver;
   private syncing = false;
+  /** Global registrierte Ereignisbehandler – werden in dispose() wieder entfernt */
+  private readonly cleanup: Array<() => void> = [];
+  private listen<K extends keyof WindowEventMap>(target: Window, type: K, fn: (e: WindowEventMap[K]) => void): void;
+  private listen<K extends keyof DocumentEventMap>(target: Document, type: K, fn: (e: DocumentEventMap[K]) => void): void;
+  private listen(target: Window | Document, type: string, fn: (e: Event) => void): void {
+    target.addEventListener(type, fn);
+    this.cleanup.push(() => target.removeEventListener(type, fn));
+  }
+  private pendingFocus: string | null = null;
+  private firstHint: HTMLElement | null = null;
 
   constructor(opts: AppOptions) {
     this.root = opts.root;
@@ -92,13 +102,14 @@ export class App {
     });
     this.bindDragAndDrop();
     this.bindKeyboard();
-    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.presenting) this.setPresenting(false); });
+    this.listen(document, 'fullscreenchange', () => { if (!document.fullscreenElement && this.presenting) this.setPresenting(false); });
 
     this.addPane('A');
-    this.resizeObserver = new ResizeObserver(() => { this.panes.forEach((p) => p.resize()); this.measureChrome(); });
+    this.resizeObserver = new ResizeObserver(() => { this.panes.forEach((p) => { p.resize(); p.rebaseHome(); }); this.measureChrome(); });
     this.resizeObserver.observe(this.stageArea);
     this.resizeObserver.observe(this.topbar);
     this.render();
+    this.showFirstHint();
     const first = findEntry(opts.initialEntry ?? '') ?? findEntry('ethanol')!;
     void this.loadEntry(first, 'A');
   }
@@ -138,18 +149,24 @@ export class App {
       this.stageArea.classList.add('split');
       const b = this.addPane('B');
       a.resize();
+      a.rebaseHome();
       this.queueRender();
       requestAnimationFrame(() => this.panes.forEach((p) => p.resize()));
       if (a.molecule && a.source) {
-        try { await b.loadMolecule(a.molecule, a.source); b.view.applyCamera(a.view.getCamera(), { rotation: true, zoom: true, translation: true }); }
-        catch (e) { this.showError(e); }
+        try {
+          await b.loadMolecule(a.molecule, a.source);
+          // Inzwischen wieder geschlossen (z. B. S schnell zweimal): regulärer Abbruch
+          if (!this.split || !this.panes.includes(b)) return;
+          // B startet in seiner eigenen Grundansicht; nur gekoppelte Anteile folgen A (relativ, wie bei jeder Synchronisation)
+          this.syncCamera(a);
+        } catch (e) { if (this.panes.includes(b)) this.showError(e); }
       }
     } else {
       const b = this.panes.find((p) => p.id === 'B');
       if (b) { b.dispose(); this.panes = this.panes.filter((p) => p !== b); }
       this.active = 'A';
       this.stageArea.classList.remove('split');
-      requestAnimationFrame(() => this.pane('A').resize());
+      requestAnimationFrame(() => { const a = this.pane('A'); a.resize(); a.rebaseHome(); });
     }
     this.queueRender();
   }
@@ -163,8 +180,10 @@ export class App {
     this.syncing = true;
     try {
       const s = src.view.getCamera(), sh = src.view.getHomeCamera(), dh = dst.view.getHomeCamera();
-      // Verschiebung und Zoom relativ zur jeweiligen Grundansicht: Moleküle unterschiedlicher Größe bleiben im Bild
-      const position = [0, 1, 2].map((k) => dh.position[k] + (s.position[k] - sh.position[k])) as [number, number, number];
+      // Verschiebung und Zoom relativ zur jeweiligen Grundansicht. Der Versatz wird mit dem Größenverhältnis
+      // der Grundansichten skaliert: Ein Viertel Bildbreite in A ist auch ein Viertel Bildbreite in B.
+      const scale = dh.distance / sh.distance;
+      const position = [0, 1, 2].map((k) => dh.position[k] + (s.position[k] - sh.position[k]) * scale) as [number, number, number];
       const distance = dh.distance * (s.distance / sh.distance);
       dst.view.applyCamera({ rotation: s.rotation, position, distance }, { rotation: c.rotation, zoom: c.zoom, translation: c.translation });
     } finally { this.syncing = false; }
@@ -209,10 +228,10 @@ export class App {
   private bindDragAndDrop(): void {
     let depth = 0;
     const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-    window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; depth++; this.dropOverlay.hidden = false; });
-    window.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) this.dropOverlay.hidden = true; });
-    window.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer!.dropEffect = 'copy'; } });
-    window.addEventListener('drop', (e) => {
+    this.listen(window, 'dragenter', (e) => { if (!hasFiles(e)) return; depth++; this.dropOverlay.hidden = false; });
+    this.listen(window, 'dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) this.dropOverlay.hidden = true; });
+    this.listen(window, 'dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer!.dropEffect = 'copy'; } });
+    this.listen(window, 'drop', (e) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
       depth = 0; this.dropOverlay.hidden = true;
@@ -228,7 +247,7 @@ export class App {
   }
 
   private bindKeyboard(): void {
-    document.addEventListener('keydown', (e) => {
+    this.listen(document, 'keydown', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('input, textarea, select, [contenteditable]') && e.key !== 'Escape') return;
       if (document.querySelector('dialog[open]') && e.key !== 'Escape') return;
@@ -290,15 +309,21 @@ export class App {
   }
 
   private toggleLigands(): void {
+    // Zielzustand aus der aktiven Ansicht ableiten und auf alle Ziele anwenden (nicht jede einzeln umkehren)
+    const show = !this.pane().layers.find((l) => l.kind === 'ligands')?.visible;
     for (const p of this.displayTargets()) {
+      if (!(p.molecule?.macro?.hetGroups.length)) continue;
       const lig = p.layers.find((l) => l.kind === 'ligands');
-      if (lig) p.setLayers(p.layers.map((l) => (l === lig ? { ...l, visible: !l.visible } : l)), p.preset);
-      else p.setLayers([...p.layers, layer('ligands')], p.preset);
+      if (lig) p.setLayers(p.layers.map((l) => (l === lig ? { ...l, visible: show } : l)), p.preset);
+      else if (show) p.setLayers([...p.layers, layer('ligands')], p.preset);
     }
   }
 
   private togglePanel(force?: boolean): void {
+    const was = this.panelOpen;
     this.panelOpen = force ?? !this.panelOpen;
+    if (was && !this.panelOpen) this.pendingFocus = 'tools';
+    if (!was && this.panelOpen) this.pendingFocus = `tab-${this.tab}`;
     this.queueRender();
   }
 
@@ -370,7 +395,48 @@ export class App {
     this.renderSelection();
     this.renderPaneBadges();
     this.measureChrome();
-    if (focusKey) this.root.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+    const key = this.pendingFocus ?? focusKey;
+    this.pendingFocus = null;
+    if (key) this.root.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** Einmaliger Hinweis für den Einstieg (bleibt nach dem Schließen dauerhaft aus, nur lokal gemerkt). */
+  private showFirstHint(): void {
+    try { if (localStorage.getItem(STORAGE_KEY + '-hinweis')) return; } catch { /* ohne Speicher: Hinweis zeigen */ }
+    const done = () => {
+      this.firstHint?.remove(); this.firstHint = null;
+      try { localStorage.setItem(STORAGE_KEY + '-hinweis', '1'); } catch { /* privater Modus */ }
+    };
+    this.firstHint = h('div', { class: 'first-hint chrome', role: 'note' },
+      icon('hand', 20), h('span', {}, 'Ziehen dreht. Zwei Finger zoomen. Tippen wählt ein Atom.'),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Hinweis schließen', 'data-key': 'hint-close', onClick: done }, icon('close', 16)));
+    this.root.append(this.firstHint);
+    this.stageArea.addEventListener('pointerdown', () => window.setTimeout(done, 4000), { once: true });
+  }
+
+  /** Pfeiltasten-Navigation für Radiogruppen und Reiter (ARIA: nur das gewählte Element ist per Tab erreichbar). */
+  private roving(group: HTMLElement, selectedAttr: 'aria-checked' | 'aria-selected' | 'aria-pressed'): HTMLElement {
+    const items = () => [...group.querySelectorAll<HTMLButtonElement>(':scope > button:not([disabled])')];
+    const all = items();
+    const current = all.find((b) => b.getAttribute(selectedAttr) === 'true') ?? all[0];
+    for (const b of all) b.tabIndex = b === current ? 0 : -1;
+    group.addEventListener('keydown', (e) => {
+      const list = items();
+      const i = list.indexOf(document.activeElement as HTMLButtonElement);
+      if (i < 0) return;
+      let j = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % list.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + list.length) % list.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = list.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.pendingFocus = list[j].dataset.key ?? null;
+      list[j].focus();
+      list[j].click();
+    });
+    return group;
   }
 
   private btn(key: string, iconName: IconName | null, label: string, onClick: () => void, opts: { pressed?: boolean; title?: string; compact?: boolean; disabled?: boolean; cls?: string } = {}): HTMLButtonElement {
@@ -383,11 +449,11 @@ export class App {
   }
 
   private seg<T extends string>(key: string, label: string, values: readonly T[], current: T, names: Record<T, string>, onPick: (v: T) => void, hints?: Partial<Record<T, string>>): HTMLElement {
-    return h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label },
+    return this.roving(h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label },
       ...values.map((v) => h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(v === current), 'data-key': `${key}-${v}`, title: hints?.[v] ?? names[v],
-        onClick: () => onPick(v),
-      }, names[v])));
+        onClick: () => { if (v !== current) onPick(v); },
+      }, names[v]))), 'aria-checked');
   }
 
   private renderTopbar(): void {
@@ -400,10 +466,10 @@ export class App {
     const open = this.btn('open', 'open', 'Datei öffnen', () => { this.catalogTarget = this.active; this.fileInput.click(); }, { title: 'Eigene Datei öffnen (SDF, MOL, MOL2, XYZ, PDB, mmCIF)' });
     const left = h('div', { class: 'bar-group' }, chip, open);
     const right = h('div', { class: 'bar-group' },
-      this.seg('mode', 'Ansichtsmodus', ['single', 'split'] as const, this.split ? 'split' : 'single', { single: 'Einzeln', split: 'Geteilt' }, (v) => void this.setSplit(v === 'split'), { single: 'Eine Ansicht (S)', split: 'Zwei Ansichten nebeneinander (S)' }),
+      this.seg('mode', 'Ansichtsmodus', ['single', 'split'] as const, this.split ? 'split' : 'single', { single: 'Einzelansicht', split: 'Vergleichen' }, (v) => void this.setSplit(v === 'split'), { single: 'Eine Ansicht (S)', split: 'Zwei Moleküle nebeneinander vergleichen (S)' }),
       this.btn('present', 'presentation', 'Präsentation', () => this.setPresenting(true), { title: 'Ablenkungsfreie Vollbildansicht (P)' }),
       this.btn('theme', this.theme === 'dark' ? 'sun' : 'moon', this.theme === 'dark' ? 'Hell' : 'Dunkel', () => this.setTheme(this.theme === 'dark' ? 'light' : 'dark'), { compact: true, title: 'Hell- oder Dunkelmodus' }),
-      this.btn('tools', 'tools', 'Werkzeuge', () => this.togglePanel(), { pressed: this.panelOpen, title: 'Ebenen, Strukturbewegung, Ansicht und Infos (W)' }),
+      this.btn('tools', 'tools', 'Werkzeuge', () => this.togglePanel(), { pressed: this.panelOpen, title: 'Ebenen, Drehen und Spiegeln, Ansicht, Strukturinfo (W)' }),
       this.btn('help', 'help', 'Hilfe', () => this.openHelp(), { compact: true, title: 'Bedienhilfe (?)' }));
     clear(this.topbar);
     this.topbar.append(left, right, h('div', { class: 'coupling-break', hidden: !this.split }), this.couplingBar);
@@ -419,10 +485,10 @@ export class App {
       onClick: () => { this.coupling = { ...c, [key]: !c[key] }; if (key !== 'display' && !c[key]) this.syncCamera(this.pane()); this.queueRender(); },
     }, label);
     this.couplingBar.append(h('span', { class: 'coupling-label' }, icon(c.rotation || c.zoom || c.translation || c.display ? 'link' : 'unlink', 16), 'Gekoppelt:'),
-      chip('rotation', 'Drehung', 'Drehen in einer Ansicht dreht die andere mit'),
-      chip('zoom', 'Zoom', 'Vergrößern wirkt in beiden Ansichten'),
-      chip('translation', 'Verschiebung', 'Verschieben wirkt in beiden Ansichten'),
-      chip('display', 'Darstellung', 'Modellregler, H-Atome und Schnellwahl wirken in beiden Ansichten'));
+      chip('rotation', 'Blickrichtung', 'Drehen in einer Ansicht dreht die andere mit'),
+      chip('zoom', 'Maßstab', 'Vergrößern wirkt in beiden Ansichten (im Verhältnis zur jeweiligen Grundansicht)'),
+      chip('translation', 'Bildausschnitt', 'Verschieben wirkt in beiden Ansichten (im Verhältnis zur jeweiligen Grundansicht)'),
+      chip('display', 'Darstellung', 'Modellregler, H-Atome, Schnellwahl und Liganden wirken in beiden Ansichten'));
   }
 
   private renderPaneBadges(): void {
@@ -431,8 +497,7 @@ export class App {
       const badge = p.root.querySelector('.pane-badge')!;
       clear(badge);
       if (this.split) {
-        badge.append(h('b', {}, p.id), h('span', {}, p.title),
-          h('button', { type: 'button', class: 'icon-btn', title: `Ansicht ${p.id} zurücksetzen`, 'aria-label': `Ansicht ${p.id} zurücksetzen`, onClick: () => p.resetView() }, icon('reset', 16)));
+        badge.append(h('b', {}, p.id), h('span', {}, p.title));
       }
       let lost = p.root.querySelector('.context-lost');
       if (p.contextLost && !lost) {
@@ -464,14 +529,20 @@ export class App {
     const cls = p.molClass!;
     const groups: HTMLElement[] = [];
     const hasModel = p.layers.some((l) => l.kind === 'model' && l.visible);
+    if (this.split) {
+      // Bearbeitungsziel sichtbar und per Tastatur wählbar (alle Dock- und Werkzeugaktionen wirken darauf)
+      groups.push(h('div', { class: 'dock-group target' }, h('span', { class: 'group-label' }, 'Bearbeiten'),
+        this.seg<PaneId>('target', 'Bearbeitete Ansicht', ['A', 'B'], this.active, { A: 'A', B: 'B' }, (v) => { this.active = v; this.pendingFocus = `target-${v}`; this.queueRender(); },
+          { A: `Ansicht A bearbeiten: ${this.pane('A').title}`, B: `Ansicht B bearbeiten: ${this.pane('B').title}` })));
+    }
 
     if (cls !== 'small') {
       const presets = quickPresets(m);
-      groups.push(h('div', { class: 'dock-group presets', role: 'radiogroup', 'aria-label': 'Darstellungsform' },
+      groups.push(this.roving(h('div', { class: 'dock-group presets', role: 'radiogroup', 'aria-label': 'Darstellungsform (ersetzt die aktuellen Ebenen)' },
         ...presets.map((q) => h('button', {
-          type: 'button', class: 'preset', role: 'radio', 'aria-checked': String(p.preset === q.id), 'data-key': `preset-${q.id}`, title: q.hint,
+          type: 'button', class: 'preset', role: 'radio', 'aria-checked': String(p.preset === q.id), 'data-key': `preset-${q.id}`, title: `${q.hint} – ersetzt die aktuellen Ebenen`,
           onClick: () => this.applyPreset(q.id),
-        }, preview(q.preview, 44), h('span', {}, q.label)))));
+        }, preview(q.preview, 44), h('span', {}, q.label)))), 'aria-checked'));
       const first = p.layers[0];
       if (first) {
         const colors: ColorScheme[] = colorsFor(cls, first.kind).filter((c) => c !== 'uniform');
@@ -508,7 +579,7 @@ export class App {
     groups.push(h('div', { class: 'dock-group' }, ...toggles));
     groups.push(h('div', { class: 'dock-group' },
       this.btn('center', 'center', 'Zentrieren', () => p.center(), { title: 'Molekül bzw. ausgewähltes Atom in die Mitte (C)' }),
-      this.btn('reset', 'reset', 'Zurücksetzen', () => p.resetView(), { title: 'Blickrichtung und Zoom zurücksetzen (R)' }),
+      this.btn('reset', 'reset', 'Ansicht zurücksetzen', () => p.resetView(), { title: `Blickrichtung und Zoom${this.split ? ` von Ansicht ${p.id}` : ''} zurücksetzen (R)` }),
       this.btn('photo', 'camera', 'Bild', () => void this.exportImage(), { title: 'Ansicht als PNG-Bild speichern' })));
     this.dock.append(...groups);
   }
@@ -516,13 +587,20 @@ export class App {
   private renderSelection(): void {
     const p = this.pane();
     clear(this.selectionCard);
+    if (p.assemblyLocked && p.lockedPickHint) {
+      this.selectionCard.hidden = false;
+      this.selectionCard.append(h('p', { class: 'hint' }, 'Biologische Einheit: Hier erscheinen Kopien derselben Atome. Auswahl, Messen sowie Drehen und Spiegeln sind deshalb gesperrt. Zum Messen unter „Werkzeuge → Ansicht“ die asymmetrische Einheit wählen.'));
+      return;
+    }
     this.selectionCard.hidden = !p.selection.length;
     if (!p.selection.length) return;
     const list = h('ol', {}, ...p.selection.map((s) => {
       const el = s.element;
       const name = el ? (findElementName(el)) : '';
       const res = s.residue ? ` · ${s.residue} ${s.residueNumber ?? ''}${s.chain ? ' (Kette ' + s.chain + ')' : ''}` : '';
-      return h('li', {}, h('b', {}, el), ` ${name}${s.atomName ? ' ' + s.atomName : ''}${res}`);
+      const q = s.charge ? h('sup', {}, chargeText(s.charge)) : null;
+      const qText = s.charge ? ` · Formalladung ${s.charge > 0 ? '+' : '−'}${Math.abs(s.charge)}` : '';
+      return h('li', {}, h('b', {}, el, q), ` ${name}${s.atomName ? ' ' + s.atomName : ''}${res}${qText}`);
     }));
     const meas = p.measurements();
     this.selectionCard.append(
@@ -538,15 +616,15 @@ export class App {
     this.panel.hidden = !this.panelOpen;
     clear(this.panel);
     if (!this.panelOpen) return;
-    const tabs: Array<[ToolTab, IconName, string]> = [['layers', 'layers', 'Ebenen'], ['transform', 'move3d', 'Bewegen'], ['view', 'eye', 'Ansicht'], ['info', 'info', 'Info']];
+    const tabs: Array<[ToolTab, IconName, string]> = [['layers', 'layers', 'Ebenen'], ['transform', 'move3d', 'Drehen & Spiegeln'], ['view', 'eye', 'Ansicht'], ['info', 'info', 'Strukturinfo']];
     const head = h('div', { class: 'panel-head' },
-      h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Werkzeuge' }, ...tabs.map(([id, ic, label]) => h('button', {
-        type: 'button', role: 'tab', 'aria-selected': String(this.tab === id), 'data-key': `tab-${id}`, onClick: () => { this.tab = id; this.queueRender(); },
-      }, icon(ic, 18), h('span', {}, label)))),
+      this.roving(h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Werkzeuge' }, ...tabs.map(([id, ic, label]) => h('button', {
+        type: 'button', role: 'tab', 'aria-selected': String(this.tab === id), 'aria-controls': 'werkzeug-inhalt', 'data-key': `tab-${id}`, onClick: () => { this.tab = id; this.queueRender(); },
+      }, icon(ic, 18), h('span', {}, label)))), 'aria-selected'),
       h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Werkzeuge schließen', title: 'Schließen (Esc)', 'data-key': 'panel-close', onClick: () => this.togglePanel(false) }, icon('close')));
-    const body = h('div', { class: 'panel-body', role: 'tabpanel' });
+    const body = h('div', { class: 'panel-body', role: 'tabpanel', id: 'werkzeug-inhalt' });
     const p = this.pane();
-    if (this.split) body.append(h('p', { class: 'panel-target' }, `Gilt für Ansicht ${p.id}: ${p.title}`));
+    if (this.split) body.append(h('p', { class: 'panel-target' }, `Bearbeitet wird Ansicht ${p.id}: ${p.title}`));
     if (!p.molecule) body.append(h('p', { class: 'hint' }, 'Kein Molekül geladen.'));
     else if (this.tab === 'layers') this.renderLayersTab(body, p);
     else if (this.tab === 'transform') this.renderTransformTab(body, p);
@@ -609,6 +687,11 @@ export class App {
   }
 
   private renderTransformTab(body: HTMLElement, p: Pane): void {
+    if (p.assemblyLocked) {
+      body.append(h('p', { class: 'status-chip warn' }, 'Gesperrt in der biologischen Einheit'),
+        h('p', { class: 'hint' }, 'Die biologische Einheit zeigt mehrere Kopien derselben Atome. Drehen und Spiegeln wirken bisher nur auf die asymmetrische Einheit und würden die Kopien gegeneinander verschieben. Zum Bewegen unter „Ansicht“ die asymmetrische Einheit wählen.'));
+      return;
+    }
     const t = p.transforms!;
     const status = !t.canUndo ? 'Originallage' : t.mirrored ? 'Spiegelbild des Originals' : 'Gedreht';
     body.append(
@@ -624,10 +707,10 @@ export class App {
     }
     body.append(h('h3', {}, 'Drehen'), rot);
     body.append(h('h3', {}, 'Spiegeln'), h('div', { class: 'mirror-grid' },
-      this.btn('mir-xy', 'mirrorH', 'an XY-Ebene', () => this.transform({ kind: 'mirror', plane: 'xy' }), { title: 'Spiegelung an der XY-Ebene (z wird zu −z)' }),
-      this.btn('mir-xz', 'mirrorH', 'an XZ-Ebene', () => this.transform({ kind: 'mirror', plane: 'xz' }), { title: 'Spiegelung an der XZ-Ebene (y wird zu −y)' }),
-      this.btn('mir-yz', 'mirrorH', 'an YZ-Ebene', () => this.transform({ kind: 'mirror', plane: 'yz' }), { title: 'Spiegelung an der YZ-Ebene (x wird zu −x)' })),
-      h('p', { class: 'hint' }, 'Eine Spiegelung macht aus einem chiralen Molekül sein Enantiomer, z. B. aus L-Milchsäure D-Milchsäure.'));
+      this.btn('mir-xy', 'mirrorH', 'an XY-Ebene', () => this.transform({ kind: 'mirror', plane: 'xy' }), { title: 'Spiegelung an der XY-Ebene durch die Molekülmitte: Die z-Abstände zur Mitte wechseln das Vorzeichen' }),
+      this.btn('mir-xz', 'mirrorH', 'an XZ-Ebene', () => this.transform({ kind: 'mirror', plane: 'xz' }), { title: 'Spiegelung an der XZ-Ebene durch die Molekülmitte: Die y-Abstände zur Mitte wechseln das Vorzeichen' }),
+      this.btn('mir-yz', 'mirrorH', 'an YZ-Ebene', () => this.transform({ kind: 'mirror', plane: 'yz' }), { title: 'Spiegelung an der YZ-Ebene durch die Molekülmitte: Die x-Abstände zur Mitte wechseln das Vorzeichen' })),
+      h('p', { class: 'hint' }, 'Gedreht und gespiegelt wird um die Molekülmitte; die Ebenen liegen parallel zu den Koordinatenachsen der Datei („Koordinatenachsen zeigen“). Eine Spiegelung macht aus einem chiralen Molekül sein Enantiomer, z. B. aus L-Milchsäure D-Milchsäure.'));
     body.append(h('div', { class: 'row' },
       this.btn('undo', 'undo', 'Rückgängig', () => p.undoTransform(), { disabled: !t.canUndo, title: 'Letzte Bewegung zurücknehmen (Strg+Z)' }),
       this.btn('restore', 'reset', 'Originallage', () => p.resetTransforms(), { disabled: !t.canUndo, title: 'Alle Bewegungen zurücknehmen' })));
@@ -646,24 +729,37 @@ export class App {
 
   private renderViewTab(body: HTMLElement, p: Pane): void {
     const m = p.molecule!;
-    body.append(h('label', { class: 'field' }, h('span', {}, 'Projektion'), this.seg('proj', 'Projektion', ['perspective', 'orthographic'] as const, this.projection, { perspective: 'Perspektivisch', orthographic: 'Orthografisch' }, (v) => this.setProjection(v),
-      { perspective: 'Natürlicher Tiefeneindruck', orthographic: 'Parallelprojektion ohne Verzerrung, gut zum Vergleichen von Längen' })));
+    if (this.split) body.append(h('h3', {}, `Nur Ansicht ${p.id}`));
     const views: Array<[StandardView, string]> = [['front', 'Vorne'], ['back', 'Hinten'], ['top', 'Oben'], ['bottom', 'Unten'], ['left', 'Links'], ['right', 'Rechts']];
     body.append(h('h3', {}, 'Standardansichten'), h('div', { class: 'view-grid' }, ...views.map(([v, label]) => this.btn(`sv-${v}`, null, label, () => p.standardView(v), { title: `Blick von ${label.toLowerCase()} auf die Koordinatenachsen der Datei` }))));
-    body.append(h('label', { class: 'field' }, h('span', {}, 'Qualität'), this.seg('quality', 'Qualität', ['standard', 'presentation'] as const, this.quality, { standard: 'Standard', presentation: 'Präsentation' }, (v) => this.setQuality(v),
-      { standard: 'Flüssig auf Tablets', presentation: 'Feinere Oberflächen und volle Bildschirmauflösung, braucht mehr Rechenleistung' })));
     if (m.kind === 'small' && m.aromaticRings.length) {
       body.append(h('label', { class: 'field' }, h('span', {}, 'Aromaten'), this.seg('arom', 'Aromatische Bindungen', ['ring', 'kekule'] as const, p.options.aromaticStyle, { ring: 'Delokalisiert', kekule: 'Grenzformel' }, (v) => { for (const q of this.displayTargets()) q.setOptions({ aromaticStyle: v }); },
         { ring: 'Ring mit Kreis: delokalisierte Elektronen', kekule: 'Abwechselnd Einfach- und Doppelbindungen (eine mesomere Grenzformel)' })));
     }
     if (m.macro?.assemblyDiffers) {
-      body.append(h('label', { class: 'field' }, h('span', {}, 'Einheit'), this.seg('asm', 'Einheit', ['AU', 'BU1'] as const, p.options.assembly, { AU: 'Asymmetrische Einheit', BU1: 'Biologische Einheit' }, (v) => p.setOptions({ assembly: v }),
+      body.append(h('label', { class: 'field' }, h('span', {}, 'Einheit'), this.seg('asm', 'Einheit', ['AU', 'BU1'] as const, p.options.assembly, { AU: 'Asymmetrische Einheit', BU1: 'Biologische Einheit' }, (v) => this.setAssembly(p, v),
         { AU: 'Koordinaten genau wie in der Datei', BU1: 'Funktionsfähiger Komplex nach Angabe der Datei' })));
     }
     body.append(h('h3', {}, 'Bild speichern'),
       h('label', { class: 'field' }, h('span', {}, 'Größe'), this.seg('scale', 'Bildgröße', ['1', '2', '4'] as const, String(this.exportScale) as '1', { 1: 'Bildschirm', 2: 'Doppelt', 4: 'Vierfach' } as Record<string, string>, (v) => { this.exportScale = Number(v); this.queueRender(); })),
       h('label', { class: 'switch' }, (() => { const cb = h('input', { type: 'checkbox', 'data-key': 'transparent' }); cb.checked = this.exportTransparent; cb.addEventListener('change', () => { this.exportTransparent = cb.checked; }); return cb; })(), h('span', {}, 'Durchsichtiger Hintergrund')),
-      this.btn('export', 'image', 'PNG speichern', () => void this.exportImage()));
+      this.btn('export', 'image', `PNG speichern${this.split ? ` (Ansicht ${p.id})` : ''}`, () => void this.exportImage()));
+    // Bewusst global: Ein Vergleich zweier Ansichten braucht dieselbe Projektion und Qualität
+    body.append(h('h3', {}, this.split ? 'Für beide Ansichten' : 'Darstellung'),
+      h('label', { class: 'field' }, h('span', {}, 'Projektion'), this.seg('proj', 'Projektion', ['perspective', 'orthographic'] as const, this.projection, { perspective: 'Perspektivisch', orthographic: 'Orthografisch' }, (v) => this.setProjection(v),
+        { perspective: 'Natürlicher Tiefeneindruck', orthographic: 'Parallelprojektion ohne Verzerrung, gut zum Vergleichen von Längen' })),
+      h('label', { class: 'field' }, h('span', {}, 'Qualität'), this.seg('quality', 'Qualität', ['standard', 'presentation'] as const, this.quality, { standard: 'Standard', presentation: 'Präsentation' }, (v) => this.setQuality(v),
+        { standard: 'Flüssig auf Tablets', presentation: 'Feinere Oberflächen und volle Bildschirmauflösung, braucht mehr Rechenleistung' })));
+    if (this.split) body.append(h('p', { class: 'hint' }, 'Projektion, Qualität und Hell/Dunkel gelten immer für beide Ansichten, damit der Vergleich gleich aussieht.'));
+  }
+
+  /** Einheit wechseln. Die biologische Einheit wird in Originallage gezeigt (Strukturbewegung dort gesperrt). */
+  private setAssembly(p: Pane, v: 'AU' | 'BU1'): void {
+    if (v === 'BU1' && p.transforms?.canUndo) {
+      p.resetTransforms();
+      this.toast('Für die biologische Einheit wird die Originallage verwendet; Drehen und Spiegeln wurden zurückgenommen.', 'warn');
+    }
+    p.setOptions({ assembly: v });
   }
 
   private renderInfoTab(body: HTMLElement, p: Pane): void {
@@ -686,7 +782,7 @@ export class App {
       rows.push(['Atome', mc.atomCount.toLocaleString('de-DE')], ['Ketten', mc.chains.join(', ')], ['Bausteine', mc.residueCount.toLocaleString('de-DE')]);
       if (mc.hetGroups.length) rows.push(['Liganden', mc.hetGroups.join(', ')]);
       rows.push(['Wasserstoff', mc.hasHydrogens ? 'in der Datei enthalten' : 'nicht enthalten (Röntgenstruktur)']);
-      rows.push(['Biologische Einheit', mc.assemblyCount === 0 ? 'nicht angegeben' : mc.assemblyDiffers ? 'weicht von der asymmetrischen Einheit ab (unter „Ansicht“ umschaltbar)' : 'entspricht der asymmetrischen Einheit']);
+      rows.push(['Biologische Einheit', mc.assemblyCount === 0 ? 'nicht angegeben' : mc.assemblyDiffers ? 'weicht von der asymmetrischen Einheit ab (unter „Ansicht“ umschaltbar; dort ohne Messen und Bewegen)' : 'entspricht der asymmetrischen Einheit']);
     }
     rows.push(['Radien', 'Kalottenmodell mit Van-der-Waals-Radien nach Bondi (H: 110 pm)']);
     body.append(h('dl', { class: 'info' }, ...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
@@ -698,11 +794,23 @@ export class App {
 
   // ---------------------------------------------------------------- Dialoge
 
+  private returnFocusTo: HTMLElement | null = null;
+  private restoreFocusOnClose(d: HTMLDialogElement): void {
+    d.addEventListener('close', () => {
+      const el = this.returnFocusTo;
+      this.returnFocusTo = null;
+      if (el && el.isConnected) el.focus({ preventScroll: true });
+      else this.root.querySelector<HTMLElement>('[data-key="catalog"]')?.focus({ preventScroll: true });
+    });
+  }
+
   private openCatalog(): void {
     this.catalogTarget = this.active;
+    this.returnFocusTo = document.activeElement as HTMLElement | null;
     if (!this.catalogDialog) {
       this.catalogDialog = h('dialog', { class: 'catalog', 'aria-label': 'Molekül auswählen' });
       this.catalogDialog.addEventListener('click', (e) => { if (e.target === this.catalogDialog) this.catalogDialog!.close(); });
+      this.restoreFocusOnClose(this.catalogDialog);
       this.root.append(this.catalogDialog);
     }
     this.renderCatalog('');
@@ -742,6 +850,7 @@ export class App {
   }
 
   private openHelp(): void {
+    this.returnFocusTo = document.activeElement as HTMLElement | null;
     if (!this.helpDialog) {
       const key = (k: string, t: string) => h('li', {}, h('kbd', {}, k), ' ', t);
       this.helpDialog = h('dialog', { class: 'help', 'aria-label': 'Bedienhilfe' },
@@ -759,9 +868,10 @@ export class App {
             h('li', {}, 'Atom anklicken: auswählen'))),
           h('section', {}, h('h3', {}, 'Tasten'), h('ul', { class: 'keys' },
             key('1 2 3', 'Stab-, Kugel-Stab-, Kalottenmodell'), key('H', 'Wasserstoff ein/aus'), key('D', 'automatisch drehen'),
-            key('C', 'zentrieren'), key('R', 'Ansicht zurücksetzen'), key('S', 'geteilte Ansicht'), key('P', 'Präsentation'),
+            key('C', 'zentrieren'), key('R', 'Ansicht zurücksetzen'), key('S', 'Vergleichen ein/aus'), key('P', 'Präsentation'),
             key('O', 'Molekül auswählen'), key('W', 'Werkzeuge'), key('Strg+Z', 'Bewegung zurücknehmen'), key('Esc', 'schließen')))),
-        h('p', { class: 'hint' }, 'Drehen mit Maus oder Finger ändert nur die Blickrichtung. Unter „Werkzeuge → Bewegen“ lässt sich das Molekül selbst drehen und spiegeln.'));
+        h('p', { class: 'hint' }, 'Drehen mit Maus oder Finger ändert nur die Blickrichtung. Unter „Werkzeuge → Drehen & Spiegeln“ lässt sich das Molekül selbst drehen und spiegeln. In Auswahlfeldern und Reitern wechseln die Pfeiltasten.'));
+      this.restoreFocusOnClose(this.helpDialog);
       this.root.append(this.helpDialog);
     }
     this.helpDialog.showModal();
@@ -784,10 +894,17 @@ export class App {
   }
 
   dispose(): void {
+    this.cleanup.splice(0).forEach((off) => off());
     this.resizeObserver.disconnect();
     this.panes.forEach((p) => p.dispose());
     this.panes = [];
   }
+}
+
+/** Ladung als hochgestelltes Zeichen: −1 → „−“, +2 → „2+“ */
+function chargeText(q: number): string {
+  const sign = q > 0 ? '+' : '−';
+  return Math.abs(q) === 1 ? sign : `${Math.abs(q)}${sign}`;
 }
 
 function findElementName(symbol: string): string {

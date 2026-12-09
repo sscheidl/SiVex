@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 import zlib from 'node:zlib';
-import { externalRequests, openApp, state, waitIdle } from './helpers';
+import { externalRequests, nglPositions, openApp, state, waitIdle } from './helpers';
 
 const DATA = path.resolve(HERE, '../../public/molecules');
 const file = (name: string, content: string | Buffer) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.isBuffer(content) ? content : Buffer.from(content) });
@@ -53,6 +53,9 @@ test.describe('Dateiimport', () => {
       [file('falsch.xyz', '3\n\nC 0 0 0\nH x 1 0\nH 0 1 0\n'), /Zeile 4/],
       [file('leer.pdb', 'HEADER    LEER\nEND\n'), /keine Atomkoordinaten/],
       [file('kaputt.cif.gz', Buffer.from([0x1f, 0x8b, 8, 0, 9, 9, 9])), /beschädigt/],
+      // Review K2: leeres Koordinatenfeld darf die Ansicht nicht leeren
+      [file('loch.pdb', 'ATOM      1  N   GLY A   1      11.104   6.134        1.00  0.00           N\nATOM      2  CA  GLY A   1      11.639   6.071  -5.147  1.00  0.00           C\nEND\n'), /ungültige Koordinaten/],
+      [file('v3000-kaputt.sdf', 'x\n  SiVex\n\n  0  0  0     0  0            999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 3 0 0 0 0\nM  V30 BEGIN ATOM\nM  V30 1 C 0 0 0 0\nM  V30 END ATOM\nM  V30 END CTAB\nM  END\n'), /lässt sich aber nicht lesen/],
       [file('gross.xyz', `2600\n\n${Array.from({ length: 2600 }, (_, i) => `C ${i * 1.6} 0 0`).join('\n')}\n`), /PDB oder mmCIF/],
     ];
     for (const [f, msg] of bad) {
@@ -62,6 +65,75 @@ test.describe('Dateiimport', () => {
       expect(s.panes[0].title, f.name).toBe('Benzol');
       expect(s.panes[0].stats.atoms).toBe(12);
     }
+    expect(t.errors).toEqual([]);
+  });
+
+  test('große kleine Moleküle (999, 1000, 2000 Atome): vollständig angezeigt, Koordinaten unverändert (Review K1)', async ({ page }) => {
+    const t = await openApp(page, '?molekuel=benzol');
+    for (const n of [999, 1000, 2000]) {
+      // Zickzackkette, damit die Bindungserkennung realistische Nachbarn findet
+      const coords = Array.from({ length: n }, (_, i) => [i * 1.26, (i % 2) * 0.8, ((i * 7) % 5) * 0.01]);
+      await upload(page, file(`kette-${n}.xyz`, `${n}\nKette\n${coords.map(([x, y, z]) => `C ${x.toFixed(4)} ${y.toFixed(4)} ${z.toFixed(4)}`).join('\n')}\n`));
+      await expect(page.locator('.toast.ok').last()).toContainText(`kette-${n}.xyz`);
+      await waitIdle(page);
+      const s = await state(page);
+      expect(s.panes[0].stats.atoms, `${n}`).toBe(n);
+      const pos = await nglPositions(page);
+      expect(pos.length).toBe(3 * n);
+      for (const i of [0, Math.floor(n / 2), n - 1]) for (let k = 0; k < 3; k++) expect(pos[3 * i + k]).toBeCloseTo(coords[i][k], 3);
+    }
+    // Danach geht die normale Bedienung weiter
+    await page.keyboard.press('3');
+    await waitIdle(page);
+    expect((await state(page)).panes[0].blend).toBe(2);
+    expect((await state(page)).panes[0].stats.atoms).toBe(2000);
+    expect(t.errors).toEqual([]);
+  });
+
+  test('biologische Einheit: Messen, Auswahl sowie Drehen und Spiegeln gesperrt (Review W1)', async ({ page }) => {
+    const t = await openApp(page, '?molekuel=benzol');
+    const atoms = ['ATOM      1  N   GLY A   1       0.000   0.000   0.000  1.00  0.00           N',
+      'ATOM      2  CA  GLY A   1       1.458   0.000   0.000  1.00  0.00           C'];
+    const remark = ['REMARK 350 BIOMOLECULE: 1', 'REMARK 350 APPLY THE FOLLOWING TO CHAINS: A',
+      'REMARK 350   BIOMT1   1  1.000000  0.000000  0.000000        0.00000',
+      'REMARK 350   BIOMT2   1  0.000000  1.000000  0.000000        0.00000',
+      'REMARK 350   BIOMT3   1  0.000000  0.000000  1.000000        0.00000',
+      'REMARK 350   BIOMT1   2  1.000000  0.000000  0.000000        8.00000',
+      'REMARK 350   BIOMT2   2  0.000000  1.000000  0.000000        0.00000',
+      'REMARK 350   BIOMT3   2  0.000000  0.000000  1.000000        0.00000'];
+    await upload(page, file('zwei-kopien.pdb', [...remark, ...atoms, 'END'].join('\n') + '\n'));
+    await waitIdle(page);
+    // Erst in der asymmetrischen Einheit drehen …
+    await page.click('[data-key=tools]');
+    await page.click('[data-key=tab-transform]');
+    await page.click('[data-key=rot-x-pos]');
+    expect((await state(page)).panes[0].transforms).toBe(1);
+    // … dann zur biologischen Einheit: Drehung wird zurückgenommen, mit Hinweis
+    await page.click('[data-key=tab-view]');
+    await page.click('[data-key=asm-BU1]');
+    await expect(page.locator('.toast').last()).toContainText('Originallage');
+    await waitIdle(page);
+    let s = await state(page);
+    expect(s.panes[0].options.assembly).toBe('BU1');
+    expect(s.panes[0].transforms).toBe(0);
+    // Reiter „Drehen & Spiegeln“ erklärt die Sperre und bietet keine Knöpfe an
+    await page.click('[data-key=tab-transform]');
+    await expect(page.locator('.panel-body')).toContainText('Gesperrt in der biologischen Einheit');
+    await expect(page.locator('[data-key=rot-x-pos]')).toHaveCount(0);
+    // Tippen auf ein Atom wählt nichts aus; Hinweiskarte erklärt warum
+    await page.evaluate(() => {
+      const v = (window as any).sivexViewer.app.testHooks.panes[0].view;
+      v.handlePick({ atom: { index: 0, element: 'N', atomname: 'N', resname: 'GLY', resno: 1, chainname: 'A', formalCharge: 0 }, component: v.component });
+    });
+    s = await state(page);
+    expect(s.panes[0].selection).toEqual([]);
+    await expect(page.locator('.selection-card')).toContainText('Kopien derselben Atome');
+    // Zurück zur asymmetrischen Einheit: alles wieder verfügbar
+    await page.click('[data-key=tab-view]');
+    await page.click('[data-key=asm-AU]');
+    await waitIdle(page);
+    await page.click('[data-key=tab-transform]');
+    await expect(page.locator('[data-key=rot-x-pos]')).toBeVisible();
     expect(t.errors).toEqual([]);
   });
 

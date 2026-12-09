@@ -23,9 +23,11 @@ function licenseText(): string {
   const parts = [
     'Molekülbetrachter (SiVex Molecular Viewer) – Lizenzen',
     '',
-    `SiVex-Code: MIT-Lizenz (siehe LICENSE im SiVex-Repository).`,
     'Moleküldaten: kleine Moleküle CC0 1.0 (SiVex, berechnet); Proteine und Nukleinsäuren aus der',
-    'Protein Data Bank (wwPDB), CC0 1.0. Einzelnachweise: docs/MOLEKUELDATEN.md im Quellcode.',
+    'Protein Data Bank (wwPDB), CC0 1.0. Einzelnachweise: Datei MOLEKUELDATEN.md in diesem Paket.',
+    '',
+    '='.repeat(72), `SiVex Molekülbetrachter ${pkg.version} – MIT`, '='.repeat(72),
+    fs.readFileSync(path.resolve(import.meta.dirname, '../../LICENSE'), 'utf8').trim(),
     '',
     'Gebündelte Bibliotheken:',
   ];
@@ -33,12 +35,16 @@ function licenseText(): string {
     const dir = path.resolve(import.meta.dirname, 'node_modules', name);
     const pj = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
     const lic = pj.license ?? pj.licenses?.map((l: { type: string }) => l.type).join(', ') ?? (name === 'chroma-js' ? 'BSD-3-Clause (Text unten)' : 'siehe Text');
-    const file = fs.readdirSync(dir).find((f) => /^licen[cs]e/i.test(f));
+    const file = fs.readdirSync(dir).sort().find((f) => /^licen[cs]e(\.(md|txt))?$/i.test(f));
     parts.push('', '='.repeat(72), `${name} ${pj.version} – ${lic}`, '='.repeat(72));
     const author = typeof pj.author === 'string' ? pj.author : pj.author?.name;
     parts.push(file ? fs.readFileSync(path.join(dir, file), 'utf8').trim()
       : `${lic}-Lizenz, Copyright (c) ${author ?? 'die Autoren'} (Angabe laut package.json; das Paket enthält keine eigene Lizenzdatei).\n`
         + 'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.');
+    // Zusatzhinweise einzelner Pakete (z. B. ColorBrewer-Farbtabellen in chroma-js)
+    for (const extra of fs.readdirSync(dir).filter((f) => /^licen[cs]e-/i.test(f)).sort()) {
+      parts.push('', `--- ${name}/${extra} ---`, fs.readFileSync(path.join(dir, extra), 'utf8').trim());
+    }
   }
   return parts.join('\n') + '\n';
 }
@@ -58,6 +64,8 @@ function sivexStatic(): Plugin {
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'LIZENZEN.txt', source: licenseText() });
+      // Herkunft und Lizenz jeder Moleküldatei als mitgelieferte Dokumentation
+      this.emitFile({ type: 'asset', fileName: 'MOLEKUELDATEN.md', source: fs.readFileSync(path.resolve(import.meta.dirname, 'docs/MOLEKUELDATEN.md'), 'utf8') });
       for (const f of fs.readdirSync(MOLECULE_DIR).sort()) {
         this.emitFile({ type: 'asset', fileName: `molecules/${f}.js`, source: wrapMolecule(f, fs.readFileSync(path.join(MOLECULE_DIR, f), 'utf8')) });
       }

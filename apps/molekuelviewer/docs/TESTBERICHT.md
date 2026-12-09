@@ -1,6 +1,6 @@
-# Testbericht Molekülbetrachter 0.1.0
+# Testbericht Molekülbetrachter 0.1.1
 
-Datum: 09.12.2026 · Branch `feature/molecular-viewer-0.1` · Umgebung: Linux, Node 22.23, Google Chrome for Testing 158 (Headless, WebGL 2 über SwiftShader), Playwright 1.65.2, Vitest 5.1.2
+Datum: 09.12.2026 · Branch `fix/molekuelviewer-0.1.1` · Umgebung: Linux, Node 22.23, Google Chrome for Testing 158 (Headless, WebGL 2 über SwiftShader), Playwright 1.65.2, Vitest 5.1.2
 
 Status nach `docs/QUALITY.md`: **PASS** · **HOLD – failed** · **HOLD – incomplete** · **HOLD – unverified**
 
@@ -9,10 +9,10 @@ Status nach `docs/QUALITY.md`: **PASS** · **HOLD – failed** · **HOLD – inc
 | Bereich | Ergebnis |
 | --- | --- |
 | Typprüfung (`tsc --noEmit`) | PASS |
-| Unit-Tests | PASS – 93/93 |
-| Browser-Tests Chromium Desktop | PASS – 39/39 (Touch-Test läuft nur im Touch-Projekt; Fototest nur auf Anforderung) |
-| Browser-Tests Chromium iPad-Emulation (Touch) | PASS – 4/4 (Fototest nur auf Anforderung) |
-| Reproduzierbarer Build | PASS – zwei aufeinanderfolgende Builds ergeben bitgleiche ZIPs (gleiche SHA-256) |
+| Unit-Tests | PASS – 106/106 |
+| Browser-Tests Chromium Desktop | PASS – 52/52 (Touch-Test läuft nur im Touch-Projekt; Fototest nur auf Anforderung) |
+| Browser-Tests Chromium iPad-Emulation (Touch) | PASS – 7/7 (Fototest nur auf Anforderung) |
+| Reproduzierbarer Build | PASS – zwei aufeinanderfolgende Builds ergeben bitgleiche ZIPs (Web `7e28ab1d…`, SCORM `37544b7d…`, siehe `release/SHA256SUMS.txt`) |
 | Firefox, Edge, Safari macOS, Safari iPadOS | **HOLD – unverified** (Browser in der Umgebung nicht verfügbar) |
 | Reales iPad, mebis-Import | **HOLD – unverified** |
 | Fachliche Prüfung durch die Lehrkraft | **HOLD – unverified** |
@@ -42,8 +42,11 @@ Status der App: `prototype`.
 | Modellüberblendung stetig und monoton; Stabmodell verbirgt alle Kugeln; t = 2 → Faktor 1,00 | PASS |
 | Katalog: Prüfsummen = Lockfile; CIP-Sollwerte = Erzeugung; mmCIF-Prüfsummen dokumentiert | PASS |
 | Hauptachsen der Startansicht orthonormal, rechtshändig; Benzol: dritte Achse = Ringnormale | PASS |
-| PubChem-CIDs online abgeglichen | **HOLD – unverified** |
-| Experimentelle Gasphasenwerte gegen CCCBDB abgeglichen | **HOLD – unverified** |
+| PubChem-CIDs online abgeglichen | PASS (Codex-Review, alle 40 über InChIKey) |
+| Experimentelle Gasphasenwerte gegen CCCBDB abgeglichen | PASS (Codex-Review; CO₂, SO₂ in 0.1.1 korrigiert) |
+| SDF-Schreiber: 999 Atome V2000, 1000 und 2000 Atome sowie > 999 Bindungen V3000, verlustfrei; Ladungen in V3000 | PASS |
+| V3000-Leser: COUNTS-Abweichung, fehlendes END CTAB, fehlende Koordinate, doppelte Atomnummer werden abgewiesen | PASS |
+| PDB mit leerem Koordinatenfeld, mmCIF mit „?“: Fehler „ungültige Koordinaten“ | PASS |
 
 ### Bedienelemente (Browser, Zustand in NGL nachgeprüft)
 
@@ -63,7 +66,7 @@ Status der App: `prototype`.
 | Protein-Spiegelung (Crambin) | PASS |
 | Achsen, Projektion, Standardansichten (Quaternionen), Qualität, Info | PASS |
 | Atomauswahl: Abstand 96 pm (0,958 Å), Winkel 104,5° bei Wasser | PASS |
-| Tastatur: Kürzel 1/2/3, W, Esc; Tab erreicht die Molekülauswahl, Enter öffnet | PASS |
+| Tastatur: Kürzel 1/2/3, W, Esc; Tab erreicht die Molekülauswahl, Enter öffnet; Fokus kehrt zurück | PASS |
 
 ### Geteilte Ansicht und Ressourcen
 
@@ -95,6 +98,8 @@ Status der App: `prototype`.
 | Start aus Unterverzeichnis; alle Anfragen innerhalb des App-Ordners; keine externen Anfragen (auch beim Laden aller 47 Strukturen) | PASS |
 | Im iframe | PASS |
 | SCORM: Manifest-Dateiliste = Paketinhalt; `schemaversion 1.2`; SCO `index.html`; keine absoluten/externen Verweise | PASS |
+| SCORM: referenzierte XSD-Schemata im Paket; Manifest besteht `xmllint`-Prüfung | PASS (libxml2 2.x; Warnung zu `ims_xml.xsd`, siehe `scorm12-schemas/HERKUNFT.md`) |
+| Ohne `?test=1` kein globaler Testzugriff | PASS |
 | SCORM in LMS-Attrappe: nur `LMSInitialize` und beim Entfernen `LMSFinish`; keine Daten an das LMS | PASS |
 | Web-ZIP enthält dieselben Dateien bitgleich; Web-ZIP läuft unter `file://` inkl. Oberflächen (Worker) | PASS |
 | Ohne LMS keine SCORM-Aufrufe | PASS |
@@ -105,7 +110,10 @@ Status der App: `prototype`.
 | Prüfung | iPad-Emulation 1080 × 810 | Desktop 1440 × 900 |
 | --- | --- | --- |
 | Ziehen dreht, Spreizen zoomt, Antippen wählt Atom (echte Touch-Ereignisse über CDP) | PASS | – |
-| Alle Schaltflächen sichtbar, im Bild, ≥ 36 px | PASS | PASS |
+| Alle Schaltflächen in Dock, Kopfleiste (auch im Vergleichsmodus) und Werkzeugbereich sichtbar, im Bild, ≥ 44 px | PASS | PASS |
+| Telefon 320 × 568: alles sichtbar, ≥ 44 px, freie Höhe für das Molekül > 30 % | PASS | PASS |
+| Pfeiltasten in Auswahlgruppen und Reitern; Fokusrückgabe nach Werkzeugbereich und Katalog | PASS | PASS |
+| Einstiegshinweis erscheint einmal, schließbar, bleibt danach aus | PASS | PASS |
 | Leisten verdecken < 25 % der Fläche | PASS (20,7 %) | PASS (11,8 %) |
 | Werkzeuge und Katalog passen; geteilte Ansicht nutzbar | PASS | PASS |
 | Echtes iPad mit Safari | HOLD – unverified | |
@@ -125,6 +133,31 @@ Status der App: `prototype`.
 | Heap einzeln / geteilt | 16,5 / 20,2 MB |
 
 Bewertung: Die CPU-Arbeit der Oberfläche ist gering. Die Bildrate begrenzt hier das Software-Rendering. Auf einem iPad 8 mit GPU sind deutlich höhere Werte zu erwarten, aber **nicht gemessen**. Durchscheinende Oberflächen sind das teuerste Szenario.
+
+## Korrekturen nach der Codex-Review von 0.1.0
+
+Bericht: [`reviews/2026-12-09-codex-review-0.1.0.md`](reviews/2026-12-09-codex-review-0.1.0.md). Entscheidungen der Lehrkraft: biologische Einheit sperren, Projektion global, UI-Vorschlag umsetzen.
+
+| Befund (Review) | Korrektur | Regressionstest | Status |
+| --- | --- | --- | --- |
+| K1 · > 999 Atome leeren die Ansicht | V3000-Schreiber; transaktionales Laden im Adapter (altes Molekül bleibt bis das neue gültig ist) | Unit „Große Moleküle“; e2e „große kleine Moleküle (999, 1000, 2000 Atome)“ | PASS |
+| K2 · leeres PDB-Koordinatenfeld | Leer/`?`/`.` → ungültig; Adapter prüft NGL-Koordinaten zusätzlich | Unit „PDB mit leerem Koordinatenfeld“, „mmCIF mit ?“; e2e Fehlerdateien | PASS |
+| W1 · biologische Einheit: Messen/Bewegen an Kopien | gesperrt mit Erklärung; Umschalten nimmt Bewegungen zurück (Hinweis) | e2e „biologische Einheit … gesperrt“ (Codex-Testfall: zwei Atome, BIOMT +8 Å) | PASS |
+| W2 · Formalladungen nicht sichtbar | Auswahlkarte: hochgestellt und „Formalladung −1“ | e2e „Auswahlkarte nennt die Formalladung“ | PASS |
+| W3 · Kugeln großer Atome ragen aus dem Stab | Faktor 0,045 statt 0,08 | Unit Modellüberblendung; e2e Modellregler | PASS |
+| W3 · Spiegelbeschriftung missverständlich | „durch die Molekülmitte“, Hinweis auf Dateiachsen | – (Text) | PASS |
+| W3 · V3000-Leser zu nachsichtig | COUNTS, Blockenden, Nummern, Koordinaten, Ladungen, Bindungstypen | Unit „V3000-Leser prüft die Struktur“; e2e Fehlerdatei | PASS |
+| F1 · Auto-Drehung lief nach Laden weiter; Auswahl/Drehen gingen beim Wiederaufbau verloren; Auswahl versteckter H | Drehung endet beim Laden; Wiederaufbau stellt Auswahl und Drehung her; H-Auswahl wird beim Ausblenden entfernt | bestehende Kontextverlust- und H-Tests | PASS |
+| F2 · Vergleich: B übernahm A's Kamera absolut; S doppelt; Verschiebung nicht skaliert; Zentrieren änderte Grundansicht; Liganden-Schalter invertierte je Ansicht | relative Übernahme, Abbruchschutz, Skalierung mit Grundansicht, `rebaseHome`, gemeinsamer Zielzustand | e2e „Vergleichen startet B …“, „S schnell zweimal“, „gekoppelte Verschiebung …“, „Zentrieren …“, „Liganden-Schalter …“ | PASS |
+| F2 · Projektion je Ansicht oder global? | bewusst global, im Werkzeugbereich als „Für beide Ansichten“ beschriftet | – | PASS |
+| F3/UI · Bezeichnungen, Ziele < 44 px, Tastatur, Fokus, 320 px, Bearbeitungsziel | siehe CHANGELOG 0.1.1 | Touch/Layout-Tests (siehe oben) | PASS |
+| SCORM · XSDs fehlen | vier Schemata im Paket, Herkunft dokumentiert | Pakettest mit `xmllint` | PASS (mebis offen) |
+| SCORM · Abmelden bei bfcache | `pagehide` mit `persisted` meldet nicht ab | – (in Chrome nicht automatisiert prüfbar) | HOLD – unverified |
+| Lizenzen · SiVex-MIT-Text, ColorBrewer | vollständige Texte in `LIZENZEN.txt`; `MOLEKUELDATEN.md` im Paket | Pakettest (Datei vorhanden) | PASS |
+| Node-Bereich | `^20.19.0 \|\| >=22.12.0` | – | PASS |
+| Testzugriff global | nur mit `?test=1` | e2e „ohne ?test=1 …“ | PASS |
+| App.dispose ließ Listener hängen | Listener werden registriert und entfernt | Lecktests (25× Vergleichen) | PASS |
+| Myoglobin fehlt | wartet auf die Originaldatei 1A6M.cif | – | **HOLD – incomplete** |
 
 ## Während der Entwicklung gefundene und behobene Fehler
 

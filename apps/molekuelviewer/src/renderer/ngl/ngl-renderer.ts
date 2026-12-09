@@ -5,7 +5,7 @@
  * (rotationGroup, translationGroup, cameraDistance, renderer) für Kamerakopplung und Pixeldichte.
  */
 import * as NGL from 'ngl';
-import { vdwRadius, writeMolfile, centroid, principalAxes, quaternionFromRows, type Molecule } from '../../core';
+import { ImportError, vdwRadius, writeMolfile, centroid, principalAxes, quaternionFromRows, type Molecule } from '../../core';
 import { bondRadius, clampBlend, sphereScale } from '../blend';
 import type {
   AtomInfo, CameraCoupling, CameraState, LayerSpec, LoadedView, MoleculeRenderer, RenderOptions, RendererStats, StandardView,
@@ -52,6 +52,8 @@ export class NglRenderer implements MoleculeRenderer {
   private highlightShape: any = null;
   private highlighted: number[] = [];
   private cameraListeners = new Set<() => void>();
+  /** Unterdrückt Kamerasignale bei internen Neuberechnungen (keine Weitergabe an die gekoppelte Ansicht) */
+  private quiet = false;
   private pickListeners = new Set<(i: AtomInfo | null) => void>();
   private lostListeners = new Set<() => void>();
   private disposed = false;
@@ -107,7 +109,7 @@ export class NglRenderer implements MoleculeRenderer {
       const cp = this.stage.mouseObserver.canvasPosition;
       this.handlePick(proxy, [cp.x, cp.y]);
     });
-    this.stage.viewerControls.signals.changed.add(() => this.cameraListeners.forEach((f) => f()));
+    this.stage.viewerControls.signals.changed.add(() => { if (!this.quiet) this.cameraListeners.forEach((f) => f()); });
     this.canvas = container.querySelector('canvas');
     this.canvas?.addEventListener('webglcontextlost', this.onLost, false);
     container.addEventListener('pointerdown', this.onPointerDown);
@@ -118,41 +120,54 @@ export class NglRenderer implements MoleculeRenderer {
 
   // ---------------------------------------------------------------- Laden
 
+  /**
+   * Lädt ein Molekül transaktional: Die bisherige Struktur bleibt sichtbar, bis die neue von NGL
+   * eingelesen und geprüft ist. Schlägt etwas fehl, bleibt die Ansicht unverändert.
+   */
   async load(molecule: Molecule, layers: readonly LayerSpec[], blend: number, options: RenderOptions): Promise<LoadedView> {
     const token = ++this.loadToken;
+    const stage = this.stage;
+    // Eingabe für NGL vorbereiten, bevor irgendetwas an der Ansicht geändert wird
+    const blob = molecule.kind === 'small'
+      ? new Blob([writeMolfile(molecule, molecule.positions, options.aromaticStyle)], { type: 'text/plain' })
+      : new Blob([molecule.sourceText], { type: 'text/plain' });
+    const params = molecule.kind === 'small'
+      ? { ext: 'sdf', name: molecule.name, defaultRepresentation: false }
+      : { ext: molecule.format === 'pdb' ? 'pdb' : 'cif', name: molecule.name, defaultRepresentation: false, firstModelOnly: true };
+    const comp: any = await stage.loadFile(blob, params);
+    const discard = () => { try { stage.removeComponent(comp); } catch { /* Stage bereits freigegeben */ } };
+    if (this.disposed || token !== this.loadToken) { discard(); throw new Error('abgebrochen'); }
+    const s = comp?.structure;
+    const n: number = s?.atomStore?.count ?? 0;
+    const original = new Float32Array(n * 3);
+    const ap = n ? s.getAtomProxy() : null;
+    for (let i = 0; i < n; i++) {
+      ap.index = i;
+      original[3 * i] = ap.x; original[3 * i + 1] = ap.y; original[3 * i + 2] = ap.z;
+    }
+    // Prüfung am tatsächlich eingelesenen Datensatz (nicht nur am Core-Parser)
+    const problem = !n ? 'Die Rendering-Engine hat keine Atome eingelesen.'
+      : molecule.kind === 'small' && n !== molecule.atoms.length ? `Die Rendering-Engine hat ${n} statt ${molecule.atoms.length} Atome eingelesen.`
+        : original.some((v) => !Number.isFinite(v)) ? 'Die Datei enthält Atome ohne gültige Koordinaten.' : '';
+    if (problem) { discard(); throw new ImportError('invalid-coordinates', problem); }
+    // Übernahme: erst jetzt die alte Struktur entfernen
     this.unload();
+    this.setSpin(false);
     this.molecule = molecule;
     this.options = options;
     this.blend = clampBlend(blend);
-    let comp: any;
-    if (molecule.kind === 'small') {
-      const text = writeMolfile(molecule, molecule.positions, options.aromaticStyle);
-      comp = await this.stage.loadFile(new Blob([text], { type: 'text/plain' }), { ext: 'sdf', name: molecule.name, defaultRepresentation: false });
-    } else {
-      const ext = molecule.format === 'pdb' ? 'pdb' : 'cif';
-      comp = await this.stage.loadFile(new Blob([molecule.sourceText], { type: 'text/plain' }), { ext, name: molecule.name, defaultRepresentation: false, firstModelOnly: true });
-    }
-    if (this.disposed || token !== this.loadToken) { this.stage?.removeComponent(comp); throw new Error('abgebrochen'); }
     this.component = comp;
-    const s = comp.structure;
-    const n = s.atomStore.count;
-    this.original = new Float32Array(n * 3);
-    const ap = s.getAtomProxy();
-    for (let i = 0; i < n; i++) {
-      ap.index = i;
-      this.original[3 * i] = ap.x; this.original[3 * i + 1] = ap.y; this.original[3 * i + 2] = ap.z;
-    }
-    this.current = new Float32Array(this.original);
+    this.original = original;
+    this.current = new Float32Array(original);
     // Van-der-Waals-Radien je Atom aus der Elementtabelle des Cores
     this.radiusData = {};
     for (let i = 0; i < n; i++) { ap.index = i; this.radiusData[i] = vdwRadius(ap.element); }
     this.setLayers(layers);
     this.updateRings();
     this.updateAxes();
-    // Aktuelle Containergröße übernehmen (z. B. direkt nach dem Öffnen der geteilten Ansicht),
-    // damit Zoom der Grundansicht und Zurücksetzen zur sichtbaren Fläche passen
     const [a1, a2, a3] = principalAxes(this.original);
     this.homeRotation = quaternionFromRows(a1, a2, a3);
+    // Aktuelle Containergröße übernehmen (z. B. direkt nach dem Öffnen der geteilten Ansicht)
     this.resetView();
     return { originalPositions: new Float32Array(this.original), atomCount: n };
   }
@@ -242,8 +257,25 @@ export class NglRenderer implements MoleculeRenderer {
       }
       entry.spec = spec;
     }
+    const ringKey = this.ringKey();
     this.layerOrder = [...layers];
-    this.updateRings();
+    if (ringKey !== this.ringKey()) this.updateRings();
+    else this.applyRingStyle();
+  }
+
+  /** Was den Aufbau des Aromatenkreises bestimmt (Deckkraft und Sichtbarkeit ändern nur den Stil). */
+  private ringKey(): string {
+    const model = this.layerOrder.find((l) => l.kind === 'model');
+    return model ? model.id : '';
+  }
+
+  /** Kreis übernimmt Sichtbarkeit und Deckkraft der zugehörigen Atommodell-Ebene (Review W3). */
+  private applyRingStyle(): void {
+    if (!this.ringShape) return;
+    const model = this.layerOrder.find((l) => l.kind === 'model');
+    const visible = !!model?.visible && this.blend < 1.6; // im Kalottenmodell liegt der Kreis in den Kugeln
+    this.ringShape.setVisibility(visible);
+    this.ringShape.eachRepresentation((r: any) => r.setParameters({ opacity: model?.opacity ?? 1, depthWrite: (model?.opacity ?? 1) >= 0.99 }));
   }
 
   setModelBlend(t: number): void {
@@ -257,9 +289,12 @@ export class NglRenderer implements MoleculeRenderer {
       if (Math.abs(reprs[0].getParameters().radiusSize - br) > 1e-6) reprs[0].setParameters({ radiusSize: br });
       if (Math.abs(reprs[1].getParameters().radiusScale - s) > 1e-6) reprs[1].setParameters({ radiusScale: s });
     }
-    if (this.highlighted.length) this.setHighlight(this.highlighted);
-    this.updateRingVisibility();
+    // Auswahlkugeln nur skalieren, nicht neu aufbauen (Review: Leistung beim Regler)
+    this.highlightRepr?.setParameters({ radiusScale: this.highlightScale() });
+    this.applyRingStyle();
   }
+
+  private highlightScale(): number { return Math.max(sphereScale(this.blend), 0.2) + 0.12; }
 
   setOptions(options: Partial<RenderOptions>): void {
     const prev = this.options;
@@ -289,13 +324,19 @@ export class NglRenderer implements MoleculeRenderer {
     if (!m) return;
     const cam = this.getCamera();
     const home = this.home;
+    const homeRotation = this.homeRotation;
     const positions = new Float32Array(this.current);
     const original = this.original;
-    await this.load(m, this.layerOrder, this.blend, this.options);
+    const highlighted = this.highlighted;
+    const spinning = this.spinning;
+    try { await this.load(m, this.layerOrder, this.blend, this.options); } catch { return; }
     this.original = original;
     if (positions.some((v, i) => v !== original[i])) this.setPositions(positions);
     this.home = home;
+    this.homeRotation = homeRotation;
     this.applyCamera(cam, { rotation: true, zoom: true, translation: true });
+    if (highlighted.length) this.setHighlight(highlighted);
+    if (spinning) this.setSpin(true);
   }
 
   setPositions(positions: Float32Array): void {
@@ -315,7 +356,7 @@ export class NglRenderer implements MoleculeRenderer {
     if (this.ringShape) { this.stage.removeComponent(this.ringShape); this.ringShape = null; }
     const m = this.molecule;
     if (!m || m.kind !== 'small' || this.options.aromaticStyle !== 'ring' || !m.aromaticRings.length) return;
-    const model = this.layerOrder.find((l) => l.kind === 'model' && l.visible);
+    const model = this.layerOrder.find((l) => l.kind === 'model');
     if (!model) return;
     const shape = new NGL.Shape('aromaten', { disableImpostor: false });
     const color = new NGL.Color(RING_COLOR[this.options.theme]);
@@ -342,13 +383,8 @@ export class NglRenderer implements MoleculeRenderer {
       }
     }
     this.ringShape = this.stage.addComponentFromObject(shape);
-    this.ringShape.addRepresentation('buffer', { opacity: 1 });
-    this.updateRingVisibility();
-  }
-
-  private updateRingVisibility(): void {
-    // Im Kalottenmodell liegt der Kreis innerhalb der Atomkugeln
-    this.ringShape?.setVisibility(this.blend < 1.6);
+    this.ringShape.addRepresentation('buffer', { opacity: model.opacity });
+    this.applyRingStyle();
   }
 
   private updateAxes(): void {
@@ -376,7 +412,7 @@ export class NglRenderer implements MoleculeRenderer {
     if (this.highlightRepr) { this.component.removeRepresentation(this.highlightRepr); this.highlightRepr = null; }
     if (this.highlightShape) { this.stage.removeComponent(this.highlightShape); this.highlightShape = null; }
     if (!indices.length) { this.stage.viewer.requestRender(); return; }
-    const scale = Math.max(sphereScale(this.blend), 0.2) + 0.12;
+    const scale = this.highlightScale();
     this.highlightRepr = this.component.addRepresentation('spacefill', {
       sele: '@' + indices.join(','), color: HIGHLIGHT_COLOR, opacity: 0.45, depthWrite: false,
       radiusType: 'data', radiusData: this.radiusData, radiusScale: scale,
@@ -420,6 +456,7 @@ export class NglRenderer implements MoleculeRenderer {
       index: a.index,
       element: a.element.length > 1 ? a.element[0] + a.element.slice(1).toLowerCase() : a.element,
       atomName: isMacro ? a.atomname : '',
+      charge: Number.isFinite(a.formalCharge) ? a.formalCharge : 0,
       residue: isMacro ? a.resname : undefined,
       residueNumber: isMacro ? a.resno : undefined,
       chain: isMacro ? a.chainname : undefined,
@@ -454,14 +491,27 @@ export class NglRenderer implements MoleculeRenderer {
   /** Grundansicht: Startausrichtung, zentriert und eingepasst. */
   resetView(): void {
     this.stage.viewer.rotationGroup.quaternion.set(...this.homeRotation);
-    this.autoView(false);
+    this.resize();
+    this.stage.autoView(0);
+    // Die Grundansicht ist der Bezug für die Kopplung (Verschiebung, Zoom). Nur Laden und Zurücksetzen legen sie fest.
+    if (this.component) this.home = this.getCamera();
   }
 
+  /** Einpassen ohne die Grundansicht zu verändern (z. B. „Zentrieren“ ohne Auswahl). */
   autoView(animate = false): void {
     this.resize();
     this.stage.autoView(animate ? 400 : 0);
-    // Ohne Animation steht die Ansicht sofort fest: Bezug für die Kopplung (Verschiebung, Zoom)
-    if (!animate && this.component) this.home = this.getCamera();
+  }
+
+  /** Grundansicht für die aktuelle Bildgröße neu bestimmen, ohne den sichtbaren Blick zu ändern. */
+  rebaseHome(): void {
+    if (!this.component) return;
+    const cam = this.getCamera();
+    this.quiet = true;
+    try {
+      this.resetView();
+      this.applyCamera(cam, { rotation: true, zoom: true, translation: true });
+    } finally { this.quiet = false; }
   }
 
   centerOnAtom(index: number): void {
@@ -491,7 +541,8 @@ export class NglRenderer implements MoleculeRenderer {
     }
   }
 
-  setSpin(on: boolean): void { this.stage.setSpin(on); }
+  private spinning = false;
+  setSpin(on: boolean): void { this.spinning = on; this.stage.setSpin(on); }
 
   // ---------------------------------------------------------------- Export, Größe, Ressourcen
 

@@ -103,8 +103,17 @@ fs.mkdirSync(out, { recursive: true });
 const names = { web: `molekuelviewer-${version}-web.zip`, scorm: `molekuelviewer-${version}-scorm12.zip` };
 for (const f of fs.readdirSync(out)) if (/^molekuelviewer-/.test(f) && !Object.values(names).includes(f)) fs.rmSync(path.join(out, f));
 fs.writeFileSync(path.join(out, names.web), zip(files.map((f) => ({ name: 'molekuelviewer/' + f, data: read(f) }))));
-fs.writeFileSync(path.join(out, names.scorm), zip([{ name: 'imsmanifest.xml', data: Buffer.from(manifest, 'utf8') }, ...files.map((f) => ({ name: f, data: read(f) }))]));
+// Vom Manifest referenzierte Schemata (IMS CP, IMS MD, ADL CP) liegen im Paketstamm, siehe scorm12-schemas/HERKUNFT.md
+const schemaDir = path.join(app, 'scorm12-schemas');
+const schemas = fs.readdirSync(schemaDir).filter((f) => f.endsWith('.xsd')).sort();
+for (const ref of manifest.match(/\S+\.xsd/g) ?? []) if (!schemas.includes(ref)) throw new Error(`Manifest verweist auf fehlendes Schema ${ref}`);
+for (const f of schemas) if (files.includes(f)) throw new Error(`Namenskonflikt: ${f}`);
+fs.writeFileSync(path.join(out, names.scorm), zip([
+  { name: 'imsmanifest.xml', data: Buffer.from(manifest, 'utf8') },
+  ...schemas.map((f) => ({ name: f, data: fs.readFileSync(path.join(schemaDir, f)) })),
+  ...files.map((f) => ({ name: f, data: read(f) })),
+]));
 const sums = Object.values(names).map((n) => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(out, n))).digest('hex')}  ${n}`).join('\n') + '\n';
 fs.writeFileSync(path.join(out, 'SHA256SUMS.txt'), sums);
-for (const n of Object.values(names)) console.log(`Artefakt: release/${n} (${(fs.statSync(path.join(out, n)).size / 1048576).toFixed(2)} MiB, ${files.length} Dateien${n === names.scorm ? ' + imsmanifest.xml' : ''})`);
+for (const n of Object.values(names)) console.log(`Artefakt: release/${n} (${(fs.statSync(path.join(out, n)).size / 1048576).toFixed(2)} MiB, ${files.length} Dateien${n === names.scorm ? ` + imsmanifest.xml + ${schemas.length} Schemata` : ''})`);
 process.stdout.write(sums);

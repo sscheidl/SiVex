@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Unit | Vitest (Node) | `tests/unit/` | Core: Elementdaten, alle 40 Katalogmoleküle (Summenformel, Valenzen, Bindungslängen, Geometrie), Aromaten, Kekulisierung, Formate, Fehlerfälle, Transformationen (Determinante, Rechte-Hand-Regel, Isometrie, Rückgängig, Händigkeit, L↔D-Deckung), Makro-Zusammenfassung; Modellüberblendung (Stetigkeit); Katalog-Prüfsummen und Herkunftsdoku |
 | Integration und Browser | Playwright | `tests/e2e/` | gebaute App aus Unterverzeichnis `/schule/chemie/molekuele/`; Interaktionen über die Oberfläche; Zustand wird direkt in NGL nachgeprüft (Koordinaten, Darstellungen, Bindungsordnungen, Kamera) |
-| Paket | Playwright + Node | `tests/e2e/package.spec.ts` | SCORM-Manifest gegen Dateiliste, relative Verweise, Web-ZIP = SCORM-Inhalt; entpacktes Paket in LMS-Attrappe (iframe mit `window.API`); entpacktes Web-ZIP unter `file://` |
+| Paket | Playwright + Node | `tests/e2e/package.spec.ts` | SCORM-Manifest gegen Dateiliste, mitgelieferte XSD-Schemata, XSD-Validierung mit `xmllint` (falls installiert), relative Verweise, Web-ZIP = SCORM-Inhalt; entpacktes Paket in LMS-Attrappe (iframe mit `window.API`); entpacktes Web-ZIP unter `file://` |
 | Leistung | Playwright | `tests/e2e/performance.spec.ts` | Messwerte (Bildrate, Regler-CPU-Zeit, Oberflächenberechnung, Heap) als Anmerkungen |
 | Manuell | Lehrkraft | – | iPad (Safari), mebis-Import, fachliche Durchsicht, Unterrichtstest |
 

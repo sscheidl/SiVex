@@ -55,7 +55,7 @@ test.describe('Bedienelemente des Docks', () => {
     expect((await sphere()).radiusScale).toBeCloseTo(1.0, 5);
     expect((await state(page)).panes[0].blend).toBe(2);
     await page.click('.stop:has-text("Stab")');
-    expect((await sphere()).radiusScale).toBeCloseTo(0.08, 5);
+    expect((await sphere()).radiusScale).toBeCloseTo(0.045, 5); // HIDDEN_SCALE: verdeckt auch Fr (3,48 Å vdW) im Stab
     expect((await stick()).radiusSize).toBeCloseTo(0.17, 5);
     // Zwischenwerte per Regler, mehrfach hin und her
     const slider = page.locator('.blend-slider');
@@ -146,6 +146,19 @@ test.describe('Bedienelemente des Docks', () => {
     const centered = await camera(page);
     const p0 = (await nglPositions(page)).slice(0, 3);
     centered.position.forEach((v, k) => expect(v).toBeCloseTo(-p0[k], 1));
+  });
+
+  test('Auswahlkarte nennt die Formalladung (Salpetersäure, Review W2)', async ({ page }) => {
+    await openApp(page, '?molekuel=salpetersaeure');
+    // Ladungen aus NGL lesen und das negativ geladene O antippen (über den Adapter)
+    await page.evaluate(() => {
+      const v = (window as any).sivexViewer.app.testHooks.panes[0].view;
+      let target: any = null;
+      v.component.structure.eachAtom((a: any) => { if (!target && a.formalCharge === -1) target = { index: a.index, element: a.element, atomname: a.atomname, resname: '', resno: 0, chainname: '', formalCharge: -1 }; });
+      v.handlePick({ atom: target, component: v.component });
+    });
+    await expect(page.locator('.selection-card')).toContainText('Formalladung −1');
+    await expect(page.locator('.selection-card sup')).toHaveText('−');
   });
 
   test('Bildexport liefert eine PNG-Datei', async ({ page }) => {
@@ -448,6 +461,79 @@ test.describe('Geteilte Ansicht', () => {
     b3.rotation.forEach((v: number, k: number) => expect(v).toBeCloseTo(a3.rotation[k], 4));
   });
 
+  test('Vergleichen startet B mit A\'s gekoppelter Blickrichtung und Zoom, aber eigener Bildmitte (Review F2)', async ({ page }) => {
+    await openApp(page, '?molekuel=coffein');
+    await rotateCamera(page, 0, 0.6);
+    await page.evaluate(() => (window as any).sivexViewer.app.testHooks.panes[0].view.stage.viewerControls.zoom(-0.2));
+    await page.evaluate(() => (window as any).sivexViewer.app.testHooks.panes[0].view.stage.viewerControls.translate([1.5, 0, 0]));
+    await page.click('[data-key=mode-split]');
+    await waitIdle(page);
+    const [a, b, ha, hb] = await page.evaluate(() => {
+      const ps = (window as any).sivexViewer.app.testHooks.panes;
+      return [ps[0].view.getCamera(), ps[1].view.getCamera(), ps[0].view.getHomeCamera(), ps[1].view.getHomeCamera()];
+    });
+    b.rotation.forEach((v: number, k: number) => expect(v).toBeCloseTo(a.rotation[k], 5));
+    expect(b.distance / hb.distance).toBeCloseTo(a.distance / ha.distance, 4);
+    // Verschiebung ist standardmäßig nicht gekoppelt: B bleibt in seiner eigenen Bildmitte
+    b.position.forEach((v: number, k: number) => expect(v).toBeCloseTo(hb.position[k], 4));
+  });
+
+  test('S schnell zweimal: kein Fehler, kein verwaister Renderer (Review F2)', async ({ page }) => {
+    const t = await openApp(page, '?molekuel=haemoglobin');
+    const gl0 = await glContexts(page);
+    await page.keyboard.press('s');
+    await page.keyboard.press('s');
+    await page.waitForTimeout(1500);
+    expect(await page.locator('canvas').count()).toBe(1);
+    await expect.poll(async () => (await glContexts(page)).live).toBe(gl0.live);
+    expect((await state(page)).split).toBe(false);
+    await expect(page.locator('.toast.bad')).toHaveCount(0);
+    expect(t.errors).toEqual([]);
+  });
+
+  test('gekoppelte Verschiebung bei verschieden großen Molekülen: gleicher Anteil am Bild (Review F2)', async ({ page }) => {
+    await openApp(page, '?molekuel=benzol');
+    await page.click('[data-key=mode-split]');
+    await waitIdle(page);
+    await page.click('[data-key=target-B]');
+    await loadCatalog(page, 'Hämoglobin');
+    await waitIdle(page);
+    await page.click('[data-key=couple-translation]');
+    await page.evaluate(() => (window as any).sivexViewer.app.testHooks.panes[0].view.stage.viewerControls.translate([1, 0, 0]));
+    const [a, b, ha, hb] = await page.evaluate(() => {
+      const ps = (window as any).sivexViewer.app.testHooks.panes;
+      return [ps[0].view.getCamera(), ps[1].view.getCamera(), ps[0].view.getHomeCamera(), ps[1].view.getHomeCamera()];
+    });
+    expect(hb.distance).toBeGreaterThan(3 * ha.distance);
+    [0, 1, 2].forEach((k) => expect((b.position[k] - hb.position[k]) / hb.distance).toBeCloseTo((a.position[k] - ha.position[k]) / ha.distance, 4));
+  });
+
+  test('Liganden-Schalter mit Darstellungskopplung: beide Ansichten im selben Zustand (Review F2)', async ({ page }) => {
+    await openApp(page, '?molekuel=haemoglobin');
+    await page.click('[data-key=mode-split]');
+    await waitIdle(page);
+    const ligands = async () => page.evaluate(() => (window as any).sivexViewer.app.testHooks.panes.map((p: any) => !!p.layers.find((l: any) => l.kind === 'ligands')?.visible));
+    // Nur B umschalten (ungekoppelt), dann gekoppelt von A aus: Ziel ist A's umgekehrter Zustand für beide
+    await page.click('[data-key=target-B]');
+    await page.click('[data-key=ligands]');
+    const before = await ligands();
+    expect(before[0]).not.toBe(before[1]);
+    await page.click('[data-key=couple-display]');
+    await page.click('[data-key=target-A]');
+    await page.click('[data-key=ligands]');
+    const after = await ligands();
+    expect(after).toEqual([!before[0], !before[0]]);
+  });
+
+  test('„Zentrieren“ ohne Auswahl ändert die Grundansicht nicht (Review F2)', async ({ page }) => {
+    await openApp(page, '?molekuel=coffein');
+    const h0 = await page.evaluate(() => (window as any).sivexViewer.app.testHooks.panes[0].view.getHomeCamera());
+    await rotateCamera(page, 0, 0.9);
+    await page.keyboard.press('c');
+    const h1 = await page.evaluate(() => (window as any).sivexViewer.app.testHooks.panes[0].view.getHomeCamera());
+    expect(h1).toEqual(h0);
+  });
+
   test('individuelles Zurücksetzen je Ansicht', async ({ page }) => {
     await openApp(page, '?molekuel=benzol');
     await page.click('[data-key=mode-split]');
@@ -458,7 +544,9 @@ test.describe('Geteilte Ansicht', () => {
     await rotateCamera(page, 1, 0.8);
     await rotateCamera(page, 0, 0.4);
     const a = await camera(page, 0);
-    await page.locator('.pane[data-pane=B] .pane-badge button').click();
+    // Bearbeitungsziel B wählen, dann „Ansicht zurücksetzen“ im Dock
+    await page.click('[data-key=target-B]');
+    await page.click('[data-key=reset]');
     // B ist wieder in seiner Grundansicht (Molekül zentriert und eingepasst), A bleibt unverändert
     const [b, homeB] = await page.evaluate(() => { const v = (window as any).sivexViewer.app.testHooks.panes[1].view; return [v.getCamera(), v.getHomeCamera()]; });
     expect(b.distance).toBeCloseTo(homeB.distance, 6);

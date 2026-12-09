@@ -12,7 +12,7 @@
       "formula": "CO2",
       "cip": {},
       "forcefield": "exp",
-      "sha256": "2ec68318c82fca205f2c8662d5a5b0d8068485b22e449df9d19c4f9c5597cc9e"
+      "sha256": "d77d8ae7bdaa41c7bf739307c3fadb1012cd7db456510c831fdb54b9bf37f1fc"
     },
     "ammoniak": {
       "formula": "H3N",
@@ -54,7 +54,7 @@
       "formula": "O2S",
       "cip": {},
       "forcefield": "exp",
-      "sha256": "072e62f451c08cbbafbcca34c4ed02d0f01577466822b246f22c6c468bc7c9b0"
+      "sha256": "2d3feda24ff2d20b6d031b4b871ff77538910e5eb097731843f56a88aa5d54f3"
     },
     "schwefelsaeure": {
       "formula": "H2O4S",

@@ -75,7 +75,9 @@ export function summarizePdb(text: string): MacroSummary {
     else if (rec === 'MODEL ') model = l.slice(10, 14).trim() || String(i);
     else if (rec === 'ATOM  ' || rec === 'HETATM') {
       if (l.length < 54) throw parseError('eine PDB-Datei', i + 1, 'Atomzeile zu kurz');
-      const x = Number(l.slice(30, 38)), y = Number(l.slice(38, 46)), z = Number(l.slice(46, 54));
+      // Leere Felder ergäben mit Number() den Wert 0 – sie gelten als ungültige Koordinate
+      const coord = (a: number, b: number) => { const f = l.slice(a, b); return f.trim() === '' ? NaN : Number(f); };
+      const x = coord(30, 38), y = coord(38, 46), z = coord(46, 54);
       let el = l.slice(76, 78).trim();
       if (!el) el = l.slice(12, 16).trim().replace(/[^A-Za-z]/g, '').slice(0, 1);
       el = el.charAt(0).toUpperCase() + el.slice(1).toLowerCase();
@@ -198,7 +200,8 @@ export function summarizeMmcif(text: string): MacroSummary {
   const acc = newAcc();
   const labelAsyms = new Set<string>();
   site.rows.forEach((r, k) => {
-    const x = Number(r[ix]), y = Number(r[iy]), z = Number(r[iz]);
+    const cnum = (v: string) => (v.trim() === '' || v === '?' || v === '.' ? NaN : Number(v));
+    const x = cnum(r[ix]), y = cnum(r[iy]), z = cnum(r[iz]);
     const el = iel >= 0 ? r[iel] : '';
     if (ilasym >= 0) labelAsyms.add(r[ilasym]);
     record(acc, imodel >= 0 ? r[imodel] : '1', iasym >= 0 ? r[iasym] : '_', icomp >= 0 ? r[icomp] : '', `${iseq >= 0 ? r[iseq] : k}${iins >= 0 ? r[iins] : ''}`, el.charAt(0).toUpperCase() + el.slice(1).toLowerCase(), x, y, z, site.lines[k]);

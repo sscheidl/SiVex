@@ -1,6 +1,6 @@
 {
   "name": "sivex-molekuelviewer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -26,7 +26,7 @@
     "test:all": "npm run build && npm test && npm run package -- --no-build && npm run test:e2e"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scarfSettings": {
     "enabled": false

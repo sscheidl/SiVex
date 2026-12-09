@@ -24,6 +24,6 @@ if (!webglAvailable()) {
   root.append(box);
 } else {
   const app = new App({ root, rendererFactory: createNglRenderer, initialEntry: params.get('molekuel') ?? undefined });
-  // Diagnosezugriff für automatisierte Tests; enthält keine Daten der Nutzerinnen und Nutzer
-  (window as unknown as { sivexViewer: unknown }).sivexViewer = { app, scorm };
+  // Diagnosezugriff nur für automatisierte Tests (?test=1); im Unterricht nicht vorhanden
+  if (params.get('test') === '1') (window as unknown as { sivexViewer: unknown }).sivexViewer = { app, scorm };
 }

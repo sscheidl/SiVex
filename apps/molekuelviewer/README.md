@@ -2,7 +2,7 @@
 
 Universeller 3D-Molekülbetrachter für den Chemieunterricht – offline im Browser, ohne Konto, auf dem Webserver, per Doppelklick oder als Lernpaket in mebis.
 
-**Stand:** 0.1.0 · `prototype` · iPad-Test, mebis-Import und fachliche Prüfung durch die Lehrkraft stehen aus ([Testbericht](docs/TESTBERICHT.md))
+**Stand:** 0.1.1 · `prototype` · iPad-Test, mebis-Import und fachliche Prüfung durch die Lehrkraft stehen aus ([Testbericht](docs/TESTBERICHT.md))
 
 ![Benzol im Kugel-Stab-Modell](docs/screenshots/01-benzol-kugel-stab.png)
 
@@ -11,8 +11,8 @@ Universeller 3D-Molekülbetrachter für den Chemieunterricht – offline im Brow
 - **Modelle:** Stab-, Kugel-Stab- und Kalottenmodell mit stufenlosem Regler. Die Kalotten haben echte Van-der-Waals-Radien; Mehrfachbindungen werden als Doppel- und Dreifachstäbe gezeichnet. Aromaten erscheinen wahlweise als Ring mit Kreis oder als Grenzformel.
 - **Proteine und Nukleinsäuren:** Bänder, Rückgrat, Oberflächen, Liganden (z. B. Häm). Färbung nach Element, Kette, Sekundärstruktur oder Regenbogen.
 - **Ebenen:** mehrere Darstellungen übereinander, z. B. Bänder mit durchsichtiger Oberfläche.
-- **Bewegen:** Das Molekül selbst um x, y, z drehen und an XY, XZ oder YZ spiegeln – das Spiegelbild ist das Enantiomer. Alles lässt sich zurücknehmen. Das Drehen mit Maus oder Finger ändert dagegen nur die Blickrichtung.
-- **Geteilte Ansicht:** zwei Moleküle nebeneinander (z. B. L- und D-Milchsäure). Drehung, Zoom, Verschiebung und Darstellung lassen sich koppeln.
+- **Drehen & Spiegeln:** Das Molekül selbst um x, y, z drehen und an XY, XZ oder YZ spiegeln – das Spiegelbild ist das Enantiomer. Alles lässt sich zurücknehmen. Das Drehen mit Maus oder Finger ändert dagegen nur die Blickrichtung.
+- **Vergleichen:** zwei Moleküle nebeneinander (z. B. L- und D-Milchsäure). Blickrichtung, Maßstab, Bildausschnitt und Darstellung lassen sich koppeln; „Bearbeiten A | B“ wählt die Ansicht, auf die Dock und Werkzeuge wirken.
 - **Messen:** Atome antippen – Abstand in pm und Winkel.
 - **Eigene Dateien:** SDF, MOL, MOL2, XYZ, PDB, mmCIF (auch gepackt `.gz`). Die Dateien werden nur im Browser geöffnet, nichts wird hochgeladen.
 - **Katalog:** 47 Strukturen aus anorganischer und organischer Chemie, Stereochemie und Biochemie, mit Herkunftsangaben ([Moleküldaten](docs/MOLEKUELDATEN.md)).
@@ -20,8 +20,8 @@ Universeller 3D-Molekülbetrachter für den Chemieunterricht – offline im Brow
 
 ## Einsatz
 
-1. **mebis:** `release/molekuelviewer-0.1.0-scorm12.zip` als „Lernpaket (SCORM)“ hochladen, Darstellung „Neues Fenster“ ([mebis-Hinweise](../../docs/MEBIS.md)). Es werden keine Daten an mebis übertragen.
-2. **Webserver:** `release/molekuelviewer-0.1.0-web.zip` entpacken, Ordner beliebig ablegen (auch Unterverzeichnis).
+1. **mebis:** `release/molekuelviewer-0.1.1-scorm12.zip` als „Lernpaket (SCORM)“ hochladen, Darstellung „Neues Fenster“ ([mebis-Hinweise](../../docs/MEBIS.md)). Es werden keine Daten an mebis übertragen.
+2. **Webserver:** `release/molekuelviewer-0.1.1-web.zip` entpacken, Ordner beliebig ablegen (auch Unterverzeichnis).
 3. **Lokal:** Web-ZIP entpacken, `molekuelviewer/index.html` doppelklicken.
 
 Direktaufruf eines Katalogmoleküls: `index.html?molekuel=l-milchsaeure` (Kennungen siehe `src/library/`).

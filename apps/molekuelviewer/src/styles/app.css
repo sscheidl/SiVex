@@ -83,19 +83,19 @@ sub { font-size: 0.72em; line-height: 0; }
 .btn:disabled { opacity: 0.45; cursor: default; background: transparent; }
 .btn.compact { padding: 0; }
 .btn.compact .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--text-2); cursor: pointer; flex: none; }
+.icon-btn { display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); border: 0; border-radius: 50%; background: transparent; color: var(--text-2); cursor: pointer; flex: none; }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 .icon-btn[aria-pressed="false"] { color: var(--muted); }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 11px; background: var(--hover); }
-.seg button { min-height: 38px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer; font-weight: 600; font-size: 14px; }
+.seg button { min-height: var(--touch); min-width: var(--touch); padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer; font-weight: 600; font-size: 14px; }
 .seg button[aria-checked="true"] { background: var(--glass-strong); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
 .app[data-theme="dark"] .seg button[aria-checked="true"] { background: var(--accent); color: var(--accent-text); }
-.chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); cursor: pointer; font-weight: 600; font-size: 13px; }
+.chip { min-height: var(--touch); padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); cursor: pointer; font-weight: 600; font-size: 13px; }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .hint { color: var(--muted); font-size: 13.5px; margin: 6px 0; }
 .hint.small { font-size: 12.5px; }
-input[type="range"] { accent-color: var(--accent); width: 100%; min-height: 32px; }
+input[type="range"] { accent-color: var(--accent); width: 100%; min-height: var(--touch); }
 .formula { font-variant-numeric: tabular-nums; }
 
 /* ---------------- Kopfleiste ---------------- */
@@ -134,6 +134,14 @@ input[type="range"] { accent-color: var(--accent); width: 100%; min-height: 32px
 .blend-label { font-size: 12px; color: var(--muted); text-align: center; min-height: 16px; }
 .preview { display: block; }
 
+/* Bearbeitungsziel im Vergleichsmodus */
+.dock-group.target .seg button { min-width: 48px; font-size: 15px; }
+
+/* Einmaliger Einstiegshinweis */
+.first-hint { left: 50%; top: calc(var(--chrome-top, 72px) + 8px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  max-width: calc(100% - 2 * var(--edge)); padding: 4px 4px 4px 14px; border-radius: 999px; background: var(--glass); box-shadow: var(--shadow); font-weight: 600; font-size: 14.5px; }
+.first-hint .icon { flex: none; color: var(--accent); }
+
 /* ---------------- Werkzeugbereich ---------------- */
 .tools { top: var(--chrome-top, 72px); right: var(--edge); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 138px); width: min(380px, calc(100vw - 2 * var(--edge)));
   display: flex; flex-direction: column; border-radius: var(--radius); background: var(--glass); box-shadow: var(--shadow); overflow: hidden; }
@@ -147,7 +155,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; min-height: 32px
 .panel-target { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--accent); }
 .field { display: grid; gap: 4px; margin: 10px 0; }
 .field > span { font-size: 13px; font-weight: 600; color: var(--text-2); }
-.field input[type="color"] { width: 64px; height: 38px; border: 1px solid var(--line); border-radius: 8px; background: transparent; padding: 2px; }
+.field input[type="color"] { width: 64px; height: var(--touch); border: 1px solid var(--line); border-radius: 8px; background: transparent; padding: 2px; }
 .switch { display: flex; align-items: center; gap: 10px; min-height: var(--touch); cursor: pointer; }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
@@ -193,7 +201,7 @@ dl.info dd { margin: 0; overflow-wrap: anywhere; }
 .selection-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0; }
 .selection-card dt { color: var(--muted); }
 .selection-card dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-.card-actions .btn { border: 1px solid var(--line); min-height: 38px; font-size: 13.5px; }
+.card-actions .btn { border: 1px solid var(--line); min-height: var(--touch); font-size: 13.5px; }
 
 /* ---------------- Meldungen, Ablegen ---------------- */
 .toasts { position: absolute; z-index: 30; top: var(--chrome-top, 72px); left: 50%; transform: translateX(-50%); display: grid; gap: 6px; width: min(520px, calc(100vw - 20px)); pointer-events: none; }
@@ -260,6 +268,21 @@ dialog.help > .hint { padding: 8px 18px 0; }
   .mol-chip { max-width: 58vw; font-size: 15px; }
   .mol-chip .formula { display: none; }
   .dock-group.blend { width: min(260px, 90vw); }
+}
+/* Sehr schmal (320 px): Dock-Gruppen untereinander statt abgeschnitten */
+@media (max-width: 420px) {
+  .dock { width: calc(100% - 2 * var(--edge)); row-gap: 4px; }
+  .dock-group { flex-wrap: wrap; justify-content: center; }
+  .dock-group + .dock-group { border-left: 0; padding-left: 2px; }
+  .dock .btn { min-width: 48px; }
+  .presets .preset { min-width: 48px; padding: 3px 3px; }
+  .dock-group.blend { width: 100%; }
+  .blend-label { display: none; }
+  .blend-stops .stop { min-height: var(--touch); justify-content: center; }
+  .blend-stops .stop .preview { display: none; }
+  .dock .btn .label { white-space: normal; max-width: 78px; line-height: 1.1; text-align: center; }
+  .topbar .seg button { padding: 0 8px; }
+  .first-hint { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { .btn[aria-pressed="true"], .seg button[aria-checked="true"] { outline: 2px solid CanvasText; } }

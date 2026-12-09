@@ -22,15 +22,23 @@ export const GL_COUNTER = `
 export interface Tracker { requests: string[]; errors: string[] }
 
 /** Startet die App, sammelt Netzwerkzugriffe und Fehler. */
-export async function openApp(page: Page, query = ''): Promise<Tracker> {
+export async function openApp(page: Page, query = '', opts: { showHint?: boolean } = {}): Promise<Tracker> {
   const t: Tracker = { requests: [], errors: [] };
   page.on('request', (r) => t.requests.push(r.url()));
   page.on('pageerror', (e) => t.errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') t.errors.push(`console: ${m.text()}`); });
   await page.addInitScript(GL_COUNTER);
-  await page.goto(query);
+  // Einstiegshinweis als bereits gesehen markieren (eigener Test in touch-layout.spec.ts)
+  if (!opts.showHint) await page.addInitScript(() => { try { localStorage.setItem('sivex-molekuelviewer-hinweis', '1'); } catch { /* */ } });
+  await page.goto(withTest(query));
   await waitIdle(page);
   return t;
+}
+
+/** Testzugriff (window.sivexViewer) gibt es nur mit ?test=1 */
+export function withTest(query: string): string {
+  if (query.includes('test=1')) return query;
+  return query.includes('?') ? `${query}&test=1` : `${query}?test=1`;
 }
 
 export async function waitIdle(page: Page): Promise<void> {

@@ -284,6 +284,52 @@ NO_CHARGES
   });
 });
 
+describe('Große Moleküle: SDF-Schreiber V2000/V3000 (Review K1)', () => {
+  const chain = (n: number) => importText('kette.xyz', `${n}\n\n` + Array.from({ length: n }, (_, i) => `C ${(i * 1.5).toFixed(3)} 0 0`).join('\n'));
+  const roundTrip = (m: Molecule) => {
+    const text = writeMolfile(m, m.positions, 'kekule');
+    const again = importText('x.sdf', text);
+    expect(again.atoms.length).toBe(m.atoms.length);
+    expect(again.bonds.map((b) => [b.a, b.b, b.order])).toEqual(m.bonds.map((b) => [b.a, b.b, b.order]));
+    again.positions.forEach((v, i) => expect(v).toBeCloseTo(m.positions[i], 3));
+    return text;
+  };
+  it('999 Atome: V2000', () => { expect(roundTrip(chain(999))).toMatch(/V2000/); });
+  it('1000 Atome: V3000, verlustfrei', () => {
+    const text = roundTrip(chain(1000));
+    expect(text).toMatch(/V3000/);
+    expect(text).toContain('M  V30 COUNTS 1000 999 0 0 0');
+  });
+  it('2000 Atome (Obergrenze für kleine Moleküle): V3000, verlustfrei', () => { expect(roundTrip(chain(2000))).toMatch(/V3000/); });
+  it('mehr als 999 Bindungen bei weniger als 1000 Atomen: V3000', () => {
+    // Gitter 3 × 333 im Abstand 1,5 Å: 999 Atome, 1662 Bindungen
+    const xyz = Array.from({ length: 999 }, (_, i) => `C ${((i % 333) * 1.5).toFixed(2)} ${(Math.floor(i / 333) * 1.5).toFixed(2)} 0`);
+    const m = importText('gitter.xyz', `999\n\n${xyz.join('\n')}\n`);
+    expect(m.bonds.length).toBeGreaterThan(999);
+    expect(roundTrip(m)).toMatch(/V3000/);
+  });
+  it('V3000 erhält Formalladungen', () => {
+    const n = load('salpetersaeure.sdf');
+    const big = importText('x.xyz', `1000\n\n` + Array.from({ length: 1000 }, (_, i) => `C ${(i * 1.5).toFixed(3)} 50 0`).join('\n'));
+    const m: Molecule = { ...n, atoms: [...n.atoms, ...big.atoms], positions: new Float32Array([...n.positions, ...big.positions]),
+      bonds: [...n.bonds, ...big.bonds.map((b) => ({ ...b, a: b.a + n.atoms.length, b: b.b + n.atoms.length }))] };
+    const again = importText('x.sdf', writeMolfile(m, m.positions, 'kekule'));
+    expect(again.atoms.slice(0, n.atoms.length).map((a) => a.charge)).toEqual(n.atoms.map((a) => a.charge));
+  });
+});
+
+describe('V3000-Leser prüft die Struktur (Review W3)', () => {
+  const v3 = (atoms: string, counts = '2 1', tail = 'M  V30 END CTAB\nM  END\n') =>
+    `x\n  SiVex\n\n  0  0  0     0  0            999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS ${counts} 0 0 0\nM  V30 BEGIN ATOM\n${atoms}M  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 1 1 1 2\nM  V30 END BOND\n${tail}`;
+  const ok = 'M  V30 1 C 0 0 0 0\nM  V30 2 O 1.2 0 0 0\n';
+  it('gültige Datei', () => { expect(importText('a.sdf', v3(ok)).atoms.length).toBe(2); });
+  it('COUNTS passt nicht zu den Atomen', () => expectImportError(() => importText('a.sdf', v3(ok, '3 1')), 'parse'));
+  it('COUNTS passt nicht zu den Bindungen', () => expectImportError(() => importText('a.sdf', v3(ok, '2 2')), 'parse'));
+  it('abgeschnitten (END CTAB fehlt)', () => expectImportError(() => importText('a.sdf', v3(ok, '2 1', '')), 'parse'));
+  it('Koordinate fehlt', () => expectImportError(() => importText('a.sdf', v3('M  V30 1 C 0 0 0 0\nM  V30 2 O 1.2 0\n')), 'parse'));
+  it('doppelte Atomnummer', () => expectImportError(() => importText('a.sdf', v3('M  V30 1 C 0 0 0 0\nM  V30 1 O 1.2 0 0 0\n')), 'parse'));
+});
+
 describe('Makromoleküle', () => {
   it('Hämoglobin 4HHB: Protein, vier Ketten, Häm, biologische Einheit = asymmetrische Einheit', () => {
     const m = load('4hhb.cif');
@@ -333,6 +379,10 @@ describe('Fehlerbehandlung beim Import', () => {
   it('Koordinate keine Zahl', () => expectImportError(() => importText('x.xyz', '1\n\nC 0 abc 0\n'), 'parse'));
   it('XYZ mit zu wenigen Atomzeilen', () => expectImportError(() => importText('x.xyz', '3\n\nC 0 0 0\n'), 'parse'));
   it('MOL2 ohne Atomabschnitt', () => expectImportError(() => importText('x.mol2', '@<TRIPOS>MOLECULE\nleer\n0 0 0\n'), 'parse'));
+  it('PDB mit leerem Koordinatenfeld (Review K2)', () => expectImportError(() => importText('x.pdb',
+    'ATOM      1  N   GLY A   1      11.104   6.134        1.00  0.00           N\nATOM      2  CA  GLY A   1      11.639   6.071  -5.147  1.00  0.00           C\nEND\n'), 'invalid-coordinates'));
+  it('mmCIF mit „?“ als Koordinate', () => expectImportError(() => importText('x.cif',
+    'data_T\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.type_symbol\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\nATOM 1 N N GLY A 1 1.0 2.0 ?\nATOM 2 C CA GLY A 1 1.0 2.0 3.0\n'), 'invalid-coordinates'));
   it('PDB ohne Atome', () => expectImportError(() => importText('x.pdb', 'HEADER    TEST\nEND\n'), 'no-atoms'));
   it('mmCIF ohne Koordinaten', () => expectImportError(() => importText('x.cif', 'data_TEST\n_entry.id TEST\n'), 'no-atoms'));
   it('mmCIF mit unvollständiger Tabelle', () => expectImportError(() => importText('x.cif', 'data_T\nloop_\n_atom_site.id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n1 0 0 0\n2 1 1\n'), 'parse'));

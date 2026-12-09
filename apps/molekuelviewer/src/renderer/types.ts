@@ -59,6 +59,8 @@ export interface AtomInfo {
   readonly index: number;
   readonly element: string;
   readonly atomName: string;
+  /** Formalladung (z. B. −1 für C in CO) */
+  readonly charge: number;
   readonly residue?: string;
   readonly residueNumber?: number;
   readonly chain?: string;
@@ -97,6 +99,8 @@ export interface MoleculeRenderer {
   onCameraChange(fn: () => void): () => void;
   /** Zentrieren und einpassen, Blickrichtung bleibt */
   autoView(animate?: boolean): void;
+  /** Grundansicht für die aktuelle Bildgröße neu bestimmen, ohne den Blick zu ändern (Bezug der Kopplung) */
+  rebaseHome(): void;
   /** Grundansicht: Startausrichtung (Hauptachsen), zentriert und eingepasst */
   resetView(): void;
   centerOnAtom(index: number): void;
