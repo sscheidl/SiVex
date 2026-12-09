@@ -1,0 +1,15 @@
+Chlorwasserstoff
+  SiVex   12092612003D
+SiVex Molecular Viewer; Koordinaten: experimentelle Gasphasengeometrie; CC0-1.0
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    1.2746    0.0000    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+M  END
+> <SIVEX_ID>
+chlorwasserstoff
+
+> <SMILES>
+Cl
+
+$$$$

@@ -1,0 +1,553 @@
+[
+ {
+  "id": "wasser",
+  "name": "Wasser",
+  "category": "anorganisch",
+  "smiles": "O",
+  "formula": "H2O",
+  "cip": [],
+  "pubchemCid": 962,
+  "note": "gewinkelt, H–O–H ≈ 104,5°",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 962",
+  "experimental": {
+   "type": "bent-central-first",
+   "r": 0.958,
+   "angle": 104.48,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+  },
+  "displayFormula": "H2O"
+ },
+ {
+  "id": "kohlenstoffdioxid",
+  "name": "Kohlenstoffdioxid",
+  "category": "anorganisch",
+  "smiles": "O=C=O",
+  "formula": "CO2",
+  "cip": [],
+  "pubchemCid": 280,
+  "note": "linear, zwei C=O-Doppelbindungen",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 280",
+  "experimental": {
+   "type": "linear3",
+   "r": 1.16,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+  },
+  "displayFormula": "CO2"
+ },
+ {
+  "id": "ammoniak",
+  "name": "Ammoniak",
+  "category": "anorganisch",
+  "smiles": "N",
+  "formula": "H3N",
+  "cip": [],
+  "pubchemCid": 222,
+  "note": "trigonal-pyramidal",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 222",
+  "experimental": {
+   "type": "pyramidal",
+   "r": 1.012,
+   "angle": 106.67,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+  },
+  "displayFormula": "NH3"
+ },
+ {
+  "id": "chlorwasserstoff",
+  "name": "Chlorwasserstoff",
+  "category": "anorganisch",
+  "smiles": "Cl",
+  "formula": "HCl",
+  "cip": [],
+  "pubchemCid": 313,
+  "note": "",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 313",
+  "experimental": {
+   "type": "diatomic",
+   "r": 1.2746,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+  },
+  "displayFormula": "HCl"
+ },
+ {
+  "id": "sauerstoff",
+  "name": "Sauerstoff",
+  "category": "anorganisch",
+  "smiles": "O=O",
+  "formula": "O2",
+  "cip": [],
+  "pubchemCid": 977,
+  "note": "Valenzstrichformel mit Doppelbindung; der Triplett-Grundzustand ist damit nicht dargestellt",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 977",
+  "experimental": {
+   "type": "diatomic",
+   "r": 1.2075,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+  },
+  "displayFormula": "O2"
+ },
+ {
+  "id": "stickstoff",
+  "name": "Stickstoff",
+  "category": "anorganisch",
+  "smiles": "N#N",
+  "formula": "N2",
+  "cip": [],
+  "pubchemCid": 947,
+  "note": "Dreifachbindung",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 947",
+  "experimental": {
+   "type": "diatomic",
+   "r": 1.0977,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+  },
+  "displayFormula": "N2"
+ },
+ {
+  "id": "kohlenstoffmonoxid",
+  "name": "Kohlenstoffmonoxid",
+  "category": "anorganisch",
+  "smiles": "[C-]#[O+]",
+  "formula": "CO",
+  "cip": [],
+  "pubchemCid": 281,
+  "note": "Dreifachbindung mit Formalladungen",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 281",
+  "experimental": {
+   "type": "diatomic",
+   "r": 1.1283,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+  },
+  "displayFormula": "CO"
+ },
+ {
+  "id": "wasserstoffperoxid",
+  "name": "Wasserstoffperoxid",
+  "category": "anorganisch",
+  "smiles": "OO",
+  "formula": "H2O2",
+  "cip": [],
+  "pubchemCid": 784,
+  "note": "verdrillte Konformation",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 784",
+  "displayFormula": "H2O2"
+ },
+ {
+  "id": "schwefeldioxid",
+  "name": "Schwefeldioxid",
+  "category": "anorganisch",
+  "smiles": "O=S=O",
+  "formula": "O2S",
+  "cip": [],
+  "pubchemCid": 1119,
+  "note": "gewinkelt; Grenzformel mit zwei S=O-Doppelbindungen",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 1119",
+  "experimental": {
+   "type": "bent-central-middle",
+   "r": 1.4308,
+   "angle": 119.33,
+   "source": "NIST CCCBDB, experimentelle Geometrie (Werte nach Literatur, online nicht abgeglichen)"
+  },
+  "displayFormula": "SO2"
+ },
+ {
+  "id": "schwefelsaeure",
+  "name": "Schwefelsäure",
+  "category": "anorganisch",
+  "smiles": "OS(=O)(=O)O",
+  "formula": "H2O4S",
+  "cip": [],
+  "pubchemCid": 1118,
+  "note": "tetraedrisch um S; Grenzformel mit zwei S=O-Doppelbindungen",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 1118",
+  "displayFormula": "H2SO4"
+ },
+ {
+  "id": "salpetersaeure",
+  "name": "Salpetersäure",
+  "category": "anorganisch",
+  "smiles": "O=[N+]([O-])O",
+  "formula": "HNO3",
+  "cip": [],
+  "pubchemCid": 944,
+  "note": "planar; eine von zwei mesomeren Grenzformeln mit Formalladungen",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 944",
+  "displayFormula": "HNO3"
+ },
+ {
+  "id": "phosphorsaeure",
+  "name": "Phosphorsäure",
+  "category": "anorganisch",
+  "smiles": "OP(=O)(O)O",
+  "formula": "H3O4P",
+  "cip": [],
+  "pubchemCid": 1004,
+  "note": "tetraedrisch um P",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 1004",
+  "displayFormula": "H3PO4"
+ },
+ {
+  "id": "methan",
+  "name": "Methan",
+  "category": "organisch",
+  "smiles": "C",
+  "formula": "CH4",
+  "cip": [],
+  "pubchemCid": 297,
+  "note": "tetraedrisch, 109,5°",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 297",
+  "displayFormula": "CH4"
+ },
+ {
+  "id": "ethan",
+  "name": "Ethan",
+  "category": "organisch",
+  "smiles": "CC",
+  "formula": "C2H6",
+  "cip": [],
+  "pubchemCid": 6324,
+  "note": "gestaffelte Konformation",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 6324",
+  "displayFormula": "C2H6"
+ },
+ {
+  "id": "ethen",
+  "name": "Ethen",
+  "category": "organisch",
+  "smiles": "C=C",
+  "formula": "C2H4",
+  "cip": [],
+  "pubchemCid": 6325,
+  "note": "planar, C=C-Doppelbindung",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 6325",
+  "displayFormula": "C2H4"
+ },
+ {
+  "id": "ethin",
+  "name": "Ethin",
+  "category": "organisch",
+  "smiles": "C#C",
+  "formula": "C2H2",
+  "cip": [],
+  "pubchemCid": 6326,
+  "note": "linear, C≡C-Dreifachbindung",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 6326",
+  "displayFormula": "C2H2"
+ },
+ {
+  "id": "propan",
+  "name": "Propan",
+  "category": "organisch",
+  "smiles": "CCC",
+  "formula": "C3H8",
+  "cip": [],
+  "pubchemCid": 6334,
+  "note": "",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 6334",
+  "displayFormula": "C3H8"
+ },
+ {
+  "id": "butan",
+  "name": "Butan",
+  "category": "organisch",
+  "smiles": "CCCC",
+  "formula": "C4H10",
+  "cip": [],
+  "pubchemCid": 7843,
+  "note": "eine Konformation (berechnet)",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 7843",
+  "displayFormula": "C4H10"
+ },
+ {
+  "id": "cyclohexan",
+  "name": "Cyclohexan",
+  "category": "organisch",
+  "smiles": "C1CCCCC1",
+  "formula": "C6H12",
+  "cip": [],
+  "pubchemCid": 8078,
+  "note": "Sesselkonformation",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 8078",
+  "displayFormula": "C6H12"
+ },
+ {
+  "id": "benzol",
+  "name": "Benzol",
+  "category": "organisch",
+  "smiles": "c1ccccc1",
+  "formula": "C6H6",
+  "cip": [],
+  "pubchemCid": 241,
+  "note": "aromatisch; alle C–C-Bindungen gleich lang",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 241",
+  "displayFormula": "C6H6"
+ },
+ {
+  "id": "methanol",
+  "name": "Methanol",
+  "category": "organisch",
+  "smiles": "CO",
+  "formula": "CH4O",
+  "cip": [],
+  "pubchemCid": 887,
+  "note": "",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 887",
+  "displayFormula": "CH3OH"
+ },
+ {
+  "id": "ethanol",
+  "name": "Ethanol",
+  "category": "organisch",
+  "smiles": "CCO",
+  "formula": "C2H6O",
+  "cip": [],
+  "pubchemCid": 702,
+  "note": "",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 702",
+  "displayFormula": "C2H5OH"
+ },
+ {
+  "id": "essigsaeure",
+  "name": "Ethansäure (Essigsäure)",
+  "category": "organisch",
+  "smiles": "CC(=O)O",
+  "formula": "C2H4O2",
+  "cip": [],
+  "pubchemCid": 176,
+  "note": "",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 176",
+  "displayFormula": "CH3COOH"
+ },
+ {
+  "id": "aceton",
+  "name": "Propanon (Aceton)",
+  "category": "organisch",
+  "smiles": "CC(C)=O",
+  "formula": "C3H6O",
+  "cip": [],
+  "pubchemCid": 180,
+  "note": "",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 180",
+  "displayFormula": "CH3COCH3"
+ },
+ {
+  "id": "ethylacetat",
+  "name": "Ethansäureethylester",
+  "category": "organisch",
+  "smiles": "CCOC(C)=O",
+  "formula": "C4H8O2",
+  "cip": [],
+  "pubchemCid": 8857,
+  "note": "Ester",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 8857",
+  "displayFormula": "CH3COOC2H5"
+ },
+ {
+  "id": "phenol",
+  "name": "Phenol",
+  "category": "organisch",
+  "smiles": "Oc1ccccc1",
+  "formula": "C6H6O",
+  "cip": [],
+  "pubchemCid": 996,
+  "note": "aromatisch",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 996",
+  "displayFormula": "C6H5OH"
+ },
+ {
+  "id": "harnstoff",
+  "name": "Harnstoff",
+  "category": "organisch",
+  "smiles": "NC(N)=O",
+  "formula": "CH4N2O",
+  "cip": [],
+  "pubchemCid": 1176,
+  "note": "",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 1176",
+  "displayFormula": "CO(NH2)2"
+ },
+ {
+  "id": "l-milchsaeure",
+  "name": "L-Milchsäure",
+  "category": "stereochemie",
+  "smiles": "C[C@H](O)C(=O)O",
+  "formula": "C3H6O3",
+  "cip": [
+   "S"
+  ],
+  "pubchemCid": 107689,
+  "note": "(S)-2-Hydroxypropansäure; Spiegelbild der D-Milchsäure",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 107689",
+  "displayFormula": "CH3CH(OH)COOH"
+ },
+ {
+  "id": "d-milchsaeure",
+  "name": "D-Milchsäure",
+  "category": "stereochemie",
+  "smiles": "C[C@@H](O)C(=O)O",
+  "formula": "C3H6O3",
+  "cip": [
+   "R"
+  ],
+  "pubchemCid": 61503,
+  "note": "(R)-2-Hydroxypropansäure; Spiegelbild der L-Milchsäure",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 61503",
+  "displayFormula": "CH3CH(OH)COOH"
+ },
+ {
+  "id": "l-alanin",
+  "name": "L-Alanin",
+  "category": "stereochemie",
+  "smiles": "C[C@H](N)C(=O)O",
+  "formula": "C3H7NO2",
+  "cip": [
+   "S"
+  ],
+  "pubchemCid": 5950,
+  "note": "(S)-2-Aminopropansäure; neutrale Form, in Wasser als Zwitterion",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 5950",
+  "displayFormula": "CH3CH(NH2)COOH"
+ },
+ {
+  "id": "d-alanin",
+  "name": "D-Alanin",
+  "category": "stereochemie",
+  "smiles": "C[C@@H](N)C(=O)O",
+  "formula": "C3H7NO2",
+  "cip": [
+   "R"
+  ],
+  "pubchemCid": 71080,
+  "note": "(R)-2-Aminopropansäure; neutrale Form",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 71080",
+  "displayFormula": "CH3CH(NH2)COOH"
+ },
+ {
+  "id": "d-glycerinaldehyd",
+  "name": "D-Glycerinaldehyd",
+  "category": "stereochemie",
+  "smiles": "OC[C@@H](O)C=O",
+  "formula": "C3H6O3",
+  "cip": [
+   "R"
+  ],
+  "pubchemCid": 79014,
+  "note": "(R); Bezugssubstanz der D/L-Nomenklatur",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 79014",
+  "displayFormula": "C3H6O3"
+ },
+ {
+  "id": "e-but-2-en",
+  "name": "(E)-But-2-en",
+  "category": "stereochemie",
+  "smiles": "C/C=C/C",
+  "formula": "C4H8",
+  "cip": [
+   "E"
+  ],
+  "pubchemCid": 62695,
+  "note": "trans-Isomer",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 62695",
+  "displayFormula": "C4H8"
+ },
+ {
+  "id": "z-but-2-en",
+  "name": "(Z)-But-2-en",
+  "category": "stereochemie",
+  "smiles": "C/C=C\\C",
+  "formula": "C4H8",
+  "cip": [
+   "Z"
+  ],
+  "pubchemCid": 5287573,
+  "note": "cis-Isomer",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 5287573",
+  "displayFormula": "C4H8"
+ },
+ {
+  "id": "alpha-d-glucose",
+  "name": "α-D-Glucopyranose",
+  "category": "biochemie",
+  "smiles": "OC[C@H]1O[C@H](O)[C@H](O)[C@@H](O)[C@@H]1O",
+  "formula": "C6H12O6",
+  "cip": [
+   "S",
+   "R",
+   "S",
+   "S",
+   "R"
+  ],
+  "pubchemCid": 79025,
+  "note": "Sesselform; OH an C1 axial",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 79025",
+  "displayFormula": "C6H12O6"
+ },
+ {
+  "id": "beta-d-glucose",
+  "name": "β-D-Glucopyranose",
+  "category": "biochemie",
+  "smiles": "OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O",
+  "formula": "C6H12O6",
+  "cip": [
+   "R",
+   "R",
+   "S",
+   "S",
+   "R"
+  ],
+  "pubchemCid": 64689,
+  "note": "Sesselform; alle OH-Gruppen äquatorial",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 64689",
+  "displayFormula": "C6H12O6"
+ },
+ {
+  "id": "glycin",
+  "name": "Glycin",
+  "category": "biochemie",
+  "smiles": "NCC(=O)O",
+  "formula": "C2H5NO2",
+  "cip": [],
+  "pubchemCid": 750,
+  "note": "achiral; neutrale Form",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 750",
+  "displayFormula": "H2NCH2COOH"
+ },
+ {
+  "id": "coffein",
+  "name": "Coffein",
+  "category": "biochemie",
+  "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+  "formula": "C8H10N4O2",
+  "cip": [],
+  "pubchemCid": 2519,
+  "note": "",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 2519",
+  "displayFormula": "C8H10N4O2"
+ },
+ {
+  "id": "acetylsalicylsaeure",
+  "name": "Acetylsalicylsäure",
+  "category": "biochemie",
+  "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+  "formula": "C9H8O4",
+  "cip": [],
+  "pubchemCid": 2244,
+  "note": "aromatisch",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 2244",
+  "displayFormula": "C9H8O4"
+ },
+ {
+  "id": "oelsaeure",
+  "name": "Ölsäure",
+  "category": "biochemie",
+  "smiles": "CCCCCCCC/C=C\\CCCCCCCC(=O)O",
+  "formula": "C18H34O2",
+  "cip": [
+   "Z"
+  ],
+  "pubchemCid": 445639,
+  "note": "cis-Doppelbindung (Z)",
+  "smilesSource": "SiVex-Kuratierung; Identitätsverweis PubChem CID 445639",
+  "displayFormula": "C17H33COOH"
+ }
+]

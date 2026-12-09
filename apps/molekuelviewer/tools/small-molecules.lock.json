@@ -1,0 +1,274 @@
+{
+  "rdkit": "2026.09.3",
+  "seed": 20261209,
+  "molecules": {
+    "wasser": {
+      "formula": "H2O",
+      "cip": {},
+      "forcefield": "exp",
+      "sha256": "7e5a18200d859648f9f3f71ef2049512d639bc372699b092a5fa0c0ffcdf8083"
+    },
+    "kohlenstoffdioxid": {
+      "formula": "CO2",
+      "cip": {},
+      "forcefield": "exp",
+      "sha256": "2ec68318c82fca205f2c8662d5a5b0d8068485b22e449df9d19c4f9c5597cc9e"
+    },
+    "ammoniak": {
+      "formula": "H3N",
+      "cip": {},
+      "forcefield": "exp",
+      "sha256": "70e687728ac096c5352ccb08e9c71d3db22d4d9c0f608bf3e5a67e0f1e03b3eb"
+    },
+    "chlorwasserstoff": {
+      "formula": "HCl",
+      "cip": {},
+      "forcefield": "exp",
+      "sha256": "05ee26226119b4de1cb6c74f2d2d57861b33257b34d91222861676bbb7fbae72"
+    },
+    "sauerstoff": {
+      "formula": "O2",
+      "cip": {},
+      "forcefield": "exp",
+      "sha256": "b746fe83a3fd8f4e9d8f1e81dd9f94eecf4da76f4c1b6f4b3a78e610d04bca3f"
+    },
+    "stickstoff": {
+      "formula": "N2",
+      "cip": {},
+      "forcefield": "exp",
+      "sha256": "8571406ed79d4ef32294e1b81b8545f98fc78df5cbac0b234c701c6c59d10a04"
+    },
+    "kohlenstoffmonoxid": {
+      "formula": "CO",
+      "cip": {},
+      "forcefield": "exp",
+      "sha256": "d1eb7c383182513183683927c278befc464d38c81b0e8c42774295185f6a0db2"
+    },
+    "wasserstoffperoxid": {
+      "formula": "H2O2",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "faf5df3d4dd9e70dd2cdf1258085b98081105263f6b7cf87ac9ae9aa35a5cf30"
+    },
+    "schwefeldioxid": {
+      "formula": "O2S",
+      "cip": {},
+      "forcefield": "exp",
+      "sha256": "072e62f451c08cbbafbcca34c4ed02d0f01577466822b246f22c6c468bc7c9b0"
+    },
+    "schwefelsaeure": {
+      "formula": "H2O4S",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "e5cbdaddd17b0ea32e95d41a133be1cbb3870b08c4fd4a31d06ab40a84852160"
+    },
+    "salpetersaeure": {
+      "formula": "HNO3",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "0d2396c53446e3a871496c16e0323e0c31b0e92fda4cbf436a4684b2cbfe8b0e"
+    },
+    "phosphorsaeure": {
+      "formula": "H3O4P",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "11659e95ddc78d48fd771e88e61f71dc6ec1d8bcc8816d38230722d4df9cc991"
+    },
+    "methan": {
+      "formula": "CH4",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "379ee921837c15d49953bcbdf29328c316afb8f211938513126c257abc07bc87"
+    },
+    "ethan": {
+      "formula": "C2H6",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "93ddcc05fa399f0b6570ead5623f1614aeb1ce39aeae45a6c9820aaddaa12f48"
+    },
+    "ethen": {
+      "formula": "C2H4",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "022c1b374cb2350ca4996a54d0a78e069cda42d80f3e100db3333e9786ecc2c3"
+    },
+    "ethin": {
+      "formula": "C2H2",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "3cf28a6c96725c183aff2f4c363494567cfdac6fef303f374efebc42df2358be"
+    },
+    "propan": {
+      "formula": "C3H8",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "99d6baf67841037c99a6fac97849cfa3c4ad311dad836de2fc4fbd90399d2466"
+    },
+    "butan": {
+      "formula": "C4H10",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "e514226c215650dfb90f3368d6de5c0c2a127cc13d87be8e9629114b2441fb43"
+    },
+    "cyclohexan": {
+      "formula": "C6H12",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "d0d89557c67a2760dab9eddc38cff1b2eda7013d20a123d016c4a118f2178b27"
+    },
+    "benzol": {
+      "formula": "C6H6",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "952b918900cdbefd7e31f3deef86f40b1e62207947a2329453b561b12f36936c"
+    },
+    "methanol": {
+      "formula": "CH4O",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "977de3f7eb24dc6792bfb21e0c45e1fa3e88eaf9a4f0c43bf5160e3d280ebcbf"
+    },
+    "ethanol": {
+      "formula": "C2H6O",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "bc957b77700cbb004d8b961edbad526bd893ac0f4011f13b5cc3dca9d28ebc0d"
+    },
+    "essigsaeure": {
+      "formula": "C2H4O2",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "6b033d30f7ecdc3517763c677f6bdad21a8e82d51793bd3511357e2f47b86d45"
+    },
+    "aceton": {
+      "formula": "C3H6O",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "fd3bc5b112fd03509648de81033ccbbc20540d4b6876871bda1c342a59439d1e"
+    },
+    "ethylacetat": {
+      "formula": "C4H8O2",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "437bd7db49c1a05f72d1df0270339101c161af6325e57afde91cd08bcee9a8bc"
+    },
+    "phenol": {
+      "formula": "C6H6O",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "85d9ad4559dec8a79ffff3c64025f0dc7a87ccddfa7a8893bbb377ca6deb9bf2"
+    },
+    "harnstoff": {
+      "formula": "CH4N2O",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "25703d6934268d92f88f0722c46ab3137885387f9c30abb676d2523a6719ebf1"
+    },
+    "l-milchsaeure": {
+      "formula": "C3H6O3",
+      "cip": {
+        "C2": "S"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "e97ea4f80222d3d3b2acca9c2269dbbb2fd878b69e71757cee952428fe795343"
+    },
+    "d-milchsaeure": {
+      "formula": "C3H6O3",
+      "cip": {
+        "C2": "R"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "6d049b2c9f41fd6c06ba27073b39d5585de1657cef33b14ada4dc271b8953968"
+    },
+    "l-alanin": {
+      "formula": "C3H7NO2",
+      "cip": {
+        "C2": "S"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "1e5699bfb8fa40cd5fee816ced1f2e9c938f712958bdadcc9cc7a09d849db138"
+    },
+    "d-alanin": {
+      "formula": "C3H7NO2",
+      "cip": {
+        "C2": "R"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "5bc5f92683b4dae62d938024ce2845c68ec68469bf42c9b099d1533611085d8d"
+    },
+    "d-glycerinaldehyd": {
+      "formula": "C3H6O3",
+      "cip": {
+        "C3": "R"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "1f61c9ea64f3699e31ea24786d85d7e702c0ba1e55bd5690e5d4238a399dcb5d"
+    },
+    "e-but-2-en": {
+      "formula": "C4H8",
+      "cip": {
+        "bond2-3": "E"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "da69407e012dc7dd4fb1ed449367a276db2faf64d851f69681c6eb3034ee4557"
+    },
+    "z-but-2-en": {
+      "formula": "C4H8",
+      "cip": {
+        "bond2-3": "Z"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "8e8af9bbfa5bd6ad5b7dde125ad4ddc9ee5187996f54c716b54c46f338904f21"
+    },
+    "alpha-d-glucose": {
+      "formula": "C6H12O6",
+      "cip": {
+        "C3": "R",
+        "C5": "S",
+        "C7": "R",
+        "C9": "S",
+        "C11": "S"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "b64c2da6802b5fd18a23f4c737f6d2d68fdecfc9a16a94b43a8c6ffd0bac16ca"
+    },
+    "beta-d-glucose": {
+      "formula": "C6H12O6",
+      "cip": {
+        "C3": "R",
+        "C5": "R",
+        "C7": "R",
+        "C9": "S",
+        "C11": "S"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "704874be45a1b90ffdd10ce290da39edfc1507cb6c3ad0a68eedaa1edf8f42da"
+    },
+    "glycin": {
+      "formula": "C2H5NO2",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "54960fe34dfda63abdd39afbf6b30f481da4dd268c8f5c86b2ad8bc54737dde7"
+    },
+    "coffein": {
+      "formula": "C8H10N4O2",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "d6245f9f17b56267827cf0cd0e84978f66377c29a2684dcfd2e007a88f5a9495"
+    },
+    "acetylsalicylsaeure": {
+      "formula": "C9H8O4",
+      "cip": {},
+      "forcefield": "MMFF94",
+      "sha256": "5eab0cb664ebf0d9b3d925b2fc8fa70b914fe48ddb38399c9d47d423dea6d97d"
+    },
+    "oelsaeure": {
+      "formula": "C18H34O2",
+      "cip": {
+        "bond9-10": "Z"
+      },
+      "forcefield": "MMFF94",
+      "sha256": "6cec942a7f6e8f65c13a2c486c3dcf17be130c4aab87fb126a94b5a4ef4cd8e3"
+    }
+  }
+}

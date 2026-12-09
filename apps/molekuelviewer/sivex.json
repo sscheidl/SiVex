@@ -1,0 +1,13 @@
+{
+  "id": "chemie/molekuelviewer",
+  "title": "Molekülbetrachter",
+  "description": "Universeller 3D-Molekülbetrachter für den Chemieunterricht: Stab-, Kugel-Stab- und Kalottenmodell mit stufenloser Überblendung, Proteine und Nukleinsäuren als Bänder, Oberflächen, kombinierbare Darstellungsebenen, Drehen und Spiegeln der Struktur, geteilte Ansicht zum Vergleichen (z. B. Enantiomere), Import eigener SDF-, MOL2-, PDB- und mmCIF-Dateien. Kuratierter Katalog mit 47 Strukturen. Technische Grundlage für spätere SiVex-Molekül-Apps.",
+  "subject": "Chemie",
+  "topics": ["Molekülmodelle", "Räumlicher Bau", "Stereochemie", "Enantiomere", "Aromaten", "Proteine", "Nukleinsäuren", "Van-der-Waals-Radien"],
+  "grades": [8, 9, 10, 11, 12, 13],
+  "gradesNote": "Einsetzbar ab der Mittelstufe (räumlicher Bau einfacher Moleküle) bis zur Oberstufe (Stereochemie, Biomoleküle).",
+  "version": "0.1.0",
+  "status": "prototype",
+  "entry": "index.html",
+  "engine": "NGL 2.5.0"
+}

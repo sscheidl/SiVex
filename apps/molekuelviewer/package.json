@@ -1,0 +1,34 @@
+{
+  "name": "sivex-molekuelviewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "lucide": "1.89.0",
+    "ngl": "2.5.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "description": "Molekülbetrachter – universeller 3D-Molekülviewer für den Chemieunterricht (SiVex, NGL-basiert)",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "serve": "node scripts/serve.mjs dist/molekuelviewer 4175",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "package": "node scripts/package.mjs",
+    "molecules": "python3 -I tools/generate_small_molecules.py",
+    "test:all": "npm run build && npm test && npm run package -- --no-build && npm run test:e2e"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scarfSettings": {
+    "enabled": false
+  }
+}
