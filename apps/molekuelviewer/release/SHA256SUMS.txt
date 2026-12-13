@@ -1,0 +1,2 @@
+ba1ce889e9499eca29c663bf98a2a2137f5c297544eba178efcf70a64654ded5  molekuelviewer-0.1.2-web.zip
+91443fac2e9a1605def747ab3b606d51f0b6e18cf9aa57b1df3a2611a136d310  molekuelviewer-0.1.2-scorm12.zip

@@ -1,0 +1,6 @@
+# Moleküldateien und Quelltexte unverändert mit LF auschecken:
+# Die Prüfsummen (docs/MOLEKUELDATEN.md, tools/small-molecules.lock.json) und reproduzierbare Pakete hängen davon ab.
+* text=auto eol=lf
+*.zip binary
+*.png binary
+*.gz binary

@@ -1,0 +1,15 @@
+Stickstoff
+  SiVex   12092612003D
+SiVex Molecular Viewer; Koordinaten: experimentelle Gasphasengeometrie; CC0-1.0
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0977    0.0000    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  3  0
+M  END
+> <SIVEX_ID>
+stickstoff
+
+> <SMILES>
+N#N
+
+$$$$
