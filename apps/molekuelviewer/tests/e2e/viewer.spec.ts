@@ -20,7 +20,7 @@ test.describe('Start, Netzwerk und Hosting', () => {
     await page.click('.mol-chip');
     const names = await page.locator('dialog.catalog .mol-card .mol-card-name').allTextContents();
     await page.keyboard.press('Escape');
-    expect(names.length).toBe(47);
+    expect(names.length).toBe(48);
     for (const name of names) {
       await page.click('.mol-chip');
       await page.locator('dialog.catalog .mol-card', { has: page.locator('.mol-card-name', { hasText: new RegExp(`^${name.replace(/[()]/g, '\\$&')}$`) }) }).first().click();
@@ -210,6 +210,113 @@ test.describe('Bedienelemente des Docks', () => {
     // Häm-Gruppen werden als Liganden gezeigt: 4 × HEM (je 43 Atome) und 2 × PO4 (in 4HHB nur das P-Atom modelliert)
     const lig = (await reprs(page)).find((x) => x.type === 'ball+stick')!;
     expect(lig.atomCount).toBe(4 * 43 + 2 * 1);
+  });
+
+  test('Myoglobin: eine Kette, Häm mit gebundenem O₂ als Liganden', async ({ page }) => {
+    const t = await openApp(page, '?molekuel=myoglobin');
+    expect((await state(page)).panes[0].title).toBe('Myoglobin (Oxy-Form)');
+    const r = await reprs(page);
+    expect(r.map((x) => x.type)).toEqual(['cartoon', 'ball+stick']);
+    // 1 × HEM (43 Atome), 1 × O₂, 2 × Sulfat
+    expect(r[1].atomCount).toBe(43 + 2 + 2 * 5);
+    expect(await page.evaluate(() => (window as any).sivexViewer.app.testHooks.panes[0].molecule.macro.chains.length)).toBe(1);
+    expect(t.errors).toEqual([]);
+  });
+
+  test('GFP: der Chromophor ist Teil der Kette und erscheint trotzdem unter „Liganden“', async ({ page }) => {
+    await openApp(page, '?molekuel=gfp');
+    const cro = await page.evaluate(() => {
+      const s = (window as any).sivexViewer.app.testHooks.panes[0].view.component.structure;
+      let atoms = 0, polymer = 0;
+      s.eachAtom((a: any) => { if (a.resname === 'CRO') { atoms++; if (a.isPolymer()) polymer++; } });
+      return { atoms, polymer };
+    });
+    expect(cro.atoms).toBe(22);
+    expect(cro.polymer).toBe(22);
+    const lig = async () => (await reprs(page)).find((x) => x.type === 'ball+stick')!;
+    expect((await lig()).atomCount).toBe(22);
+    await page.click('[data-key=ligands]');
+    expect((await lig()).visible).toBe(false);
+  });
+});
+
+test.describe('Grundansicht im freien Bereich', () => {
+  /** Lage des Moleküls (Atommitten ohne Wasser) und der Leisten in Bildschirmpixeln */
+  const extent = (page: Page, pane = 0) => page.evaluate((i) => {
+    const v = (window as any).sivexViewer.app.testHooks.panes[i].view;
+    const r = v.canvas.getBoundingClientRect();
+    const e = { top: 1e9, bottom: -1e9, left: 1e9, right: -1e9 };
+    v.component.structure.eachAtom((a: any) => {
+      if (a.isWater()) return;
+      const q = v.stage.viewerControls.getPositionOnCanvas(a.positionToVector3());
+      e.top = Math.min(e.top, r.bottom - q.y); e.bottom = Math.max(e.bottom, r.bottom - q.y);
+      e.left = Math.min(e.left, r.left + q.x); e.right = Math.max(e.right, r.left + q.x);
+    });
+    return { ...e, canvas: { left: r.left, right: r.right }, bar: document.querySelector('.topbar')!.getBoundingClientRect().bottom, dock: document.querySelector('.dock')!.getBoundingClientRect().top };
+  }, pane);
+  const expectFree = (e: Awaited<ReturnType<typeof extent>>) => {
+    expect(e.top).toBeGreaterThan(e.bar);
+    expect(e.bottom).toBeLessThan(e.dock);
+    expect(e.left).toBeGreaterThan(e.canvas.left);
+    expect(e.right).toBeLessThan(e.canvas.right);
+  };
+
+  for (const [w, h] of [[1080, 810], [810, 1080], [1440, 900]] as const) {
+    test(`Moleküle liegen vollständig zwischen Kopfleiste und Dock (${w} × ${h})`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      for (const id of ['myoglobin', 'haemoglobin', 'trna', 'oelsaeure']) {
+        await openApp(page, `?molekuel=${id}`);
+        expectFree(await extent(page));
+      }
+    });
+  }
+
+  test('geteilte Ansicht, orthografische Projektion und „Zentrieren“ passen ebenfalls ein', async ({ page }) => {
+    await page.setViewportSize({ width: 1080, height: 810 });
+    await openApp(page, '?molekuel=myoglobin');
+    await page.click('[data-key=mode-split]');
+    await waitIdle(page);
+    expectFree(await extent(page, 0));
+    expectFree(await extent(page, 1));
+    await page.click('[data-key=mode-single]');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { const v = (window as any).sivexViewer.app.testHooks.panes[0].view; v.setOptions({ projection: 'orthographic' }); v.resetView(); });
+    await page.waitForTimeout(300); // Kameramatrizen gelten erst nach dem nächsten Bild
+    expectFree(await extent(page));
+    await rotateCamera(page, 0, 1.2);
+    await page.keyboard.press('c');
+    await page.waitForTimeout(300);
+    expectFree(await extent(page));
+  });
+
+  test('selbst gewählter Blick bleibt, wenn sich das Dock ändert; unberührte Grundansicht passt sich an', async ({ page }) => {
+    await page.setViewportSize({ width: 1080, height: 810 });
+    await openApp(page, '?molekuel=myoglobin');
+    await page.click('[data-key=preset-atoms]'); // Dock wird höher (Modellregler)
+    await page.waitForTimeout(300);
+    expectFree(await extent(page));
+    await page.evaluate(() => (window as any).sivexViewer.app.testHooks.panes[0].view.stage.viewerControls.zoom(0.3));
+    const before = await camera(page);
+    await page.click('[data-key=preset-cartoon]');
+    await page.waitForTimeout(300);
+    expect(await camera(page)).toEqual(before);
+  });
+
+  test('Bildexport: Molekül in der Bildmitte, danach wieder im freien Bereich', async ({ page }) => {
+    await page.setViewportSize({ width: 1080, height: 810 });
+    await openApp(page, '?molekuel=myoglobin');
+    const [before, during, after] = await page.evaluate(async () => {
+      const v = (window as any).sivexViewer.app.testHooks.panes[0].view;
+      const y = () => v.stage.viewer.camera.position.y;
+      const b = y();
+      const job = v.exportPng({ scale: 1, transparent: false });
+      const d = y();
+      await job;
+      return [b, d, y()];
+    });
+    expect(before).not.toBe(0);
+    expect(during).toBe(0);
+    expect(after).toBe(before);
   });
 });
 

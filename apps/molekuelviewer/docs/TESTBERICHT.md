@@ -1,6 +1,6 @@
-# Testbericht Molekülbetrachter 0.1.1
+# Testbericht Molekülbetrachter 0.1.2
 
-Datum: 09.12.2026 · Branch `fix/molekuelviewer-0.1.1` · Umgebung: Linux, Node 22.23, Google Chrome for Testing 158 (Headless, WebGL 2 über SwiftShader), Playwright 1.65.2, Vitest 5.1.2
+Datum: 13.12.2026 · Umgebung: Windows 11, Node 24.22.1, installiertes Microsoft Edge (Headless, WebGL 2 über SwiftShader), Playwright 1.65.2, Vitest 5.1.2. Die Messwerte unter „Leistung“ und die Einzelergebnisse ohne Datumsangabe stammen aus dem Lauf zu 0.1.1 (09.12.2026, Linux, Chrome for Testing 158); die zugehörigen Tests liefen für 0.1.2 erneut.
 
 Status nach `docs/QUALITY.md`: **PASS** · **HOLD – failed** · **HOLD – incomplete** · **HOLD – unverified**
 
@@ -10,13 +10,14 @@ Status nach `docs/QUALITY.md`: **PASS** · **HOLD – failed** · **HOLD – inc
 | --- | --- |
 | Typprüfung (`tsc --noEmit`) | PASS |
 | Unit-Tests | PASS – 106/106 |
-| Browser-Tests Chromium Desktop | PASS – 52/52 (Touch-Test läuft nur im Touch-Projekt; Fototest nur auf Anforderung) |
-| Browser-Tests Chromium iPad-Emulation (Touch) | PASS – 7/7 (Fototest nur auf Anforderung) |
-| Reproduzierbarer Build | PASS – zwei aufeinanderfolgende Builds ergeben bitgleiche ZIPs (Web `7e28ab1d…`, SCORM `37544b7d…`, siehe `release/SHA256SUMS.txt`) |
-| Firefox, Edge, Safari macOS, Safari iPadOS | **HOLD – unverified** (Browser in der Umgebung nicht verfügbar) |
-| Reales iPad, mebis-Import | **HOLD – unverified** |
-| Fachliche Prüfung durch die Lehrkraft | **HOLD – unverified** |
-| Myoglobin als Teststruktur | **HOLD – incomplete** (Datei nicht verfügbar) |
+| Browser-Tests (Edge, Desktop und iPad-Emulation) | PASS – 66 bestanden, 4 übersprungen (Fototests, Touch-Test im Desktop-Projekt, `xmllint` unter Windows nicht vorhanden) |
+| SCORM-Manifest gegen die XSD-Schemata | PASS – mit libxml2 über Python/lxml geprüft |
+| Reproduzierbarer Build | PASS – zwei Builds auf demselben Rechner ergeben bitgleiche ZIPs (`release/SHA256SUMS.txt`) |
+| Firefox, Edge, reales iPad | PASS – Handprüfung durch die Lehrkraft (Rückmeldung 13.12.2026, Stand 0.1.1). Die geänderte Grundansicht in 0.1.2 ist auf dem realen iPad noch nicht geprüft |
+| Safari macOS | **HOLD – unverified** |
+| mebis-Import | **HOLD – unverified** |
+| Fachliche Prüfung durch die Lehrkraft | **HOLD – incomplete**: Kugel-Stab-Proportionen und Farbschema bestätigt; Kreis als Voreinstellung für Aromaten wird noch erprobt |
+| Myoglobin als Teststruktur | PASS (1A6M, seit 0.1.2) |
 
 Status der App: `prototype`.
 
@@ -88,14 +89,17 @@ Status der App: `prototype`.
 | Leere Datei, Binärdatei, unbekanntes Format, abgeschnittene SDF, fehlerhafte Koordinate (mit Zeilennummer), PDB ohne Atome, defektes gzip, zu viele Atome: verständliche Meldung, bisheriges Molekül bleibt | PASS |
 | Drag-and-drop in die Ansicht unter dem Zeiger | PASS (synthetisches DragEvent) |
 | Schnelles Mehrfachladen: zuletzt gewähltes gewinnt | PASS |
-| Alle 47 Katalogeinträge laden; Atomzahl Core = NGL | PASS |
+| Alle 48 Katalogeinträge laden; Atomzahl Core = NGL | PASS |
+| Myoglobin: eine Kette, Häm (43 Atome), O₂ und zwei Sulfat-Ionen als Liganden | PASS |
+| Ersetzte PDB-Dateien (1BNA, 1CRN, 1EMA, 1UBQ): Koordinaten Atom für Atom wie bisher; GFP-Chromophor bleibt Teil der Kette | PASS |
+| GFP: „Liganden“ zeigt den Chromophor (22 Atome) und blendet ihn aus | PASS |
 | Echtes Ziehen einer Datei aus dem Finder/Explorer | HOLD – unverified |
 
 ### Auslieferung, Netzwerk, Datenschutz
 
 | Prüfung | Status |
 | --- | --- |
-| Start aus Unterverzeichnis; alle Anfragen innerhalb des App-Ordners; keine externen Anfragen (auch beim Laden aller 47 Strukturen) | PASS |
+| Start aus Unterverzeichnis; alle Anfragen innerhalb des App-Ordners; keine externen Anfragen (auch beim Laden aller 48 Strukturen) | PASS |
 | Im iframe | PASS |
 | SCORM: Manifest-Dateiliste = Paketinhalt; `schemaversion 1.2`; SCO `index.html`; keine absoluten/externen Verweise | PASS |
 | SCORM: referenzierte XSD-Schemata im Paket; Manifest besteht `xmllint`-Prüfung | PASS (libxml2 2.x; Warnung zu `ims_xml.xsd`, siehe `scorm12-schemas/HERKUNFT.md`) |
@@ -114,9 +118,10 @@ Status der App: `prototype`.
 | Telefon 320 × 568: alles sichtbar, ≥ 44 px, freie Höhe für das Molekül > 30 % | PASS | PASS |
 | Pfeiltasten in Auswahlgruppen und Reitern; Fokusrückgabe nach Werkzeugbereich und Katalog | PASS | PASS |
 | Einstiegshinweis erscheint einmal, schließbar, bleibt danach aus | PASS | PASS |
+| Grundansicht liegt vollständig zwischen Kopfleiste und Dock (Myoglobin, Hämoglobin, tRNA, Ölsäure; 1080 × 810, 810 × 1080, 1440 × 900; geteilte Ansicht, orthografisch, nach „Zentrieren“); selbst gewählter Ausschnitt bleibt; Bildexport mittig | – | PASS |
 | Leisten verdecken < 25 % der Fläche | PASS (20,7 %) | PASS (11,8 %) |
 | Werkzeuge und Katalog passen; geteilte Ansicht nutzbar | PASS | PASS |
-| Echtes iPad mit Safari | HOLD – unverified | |
+| Echtes iPad mit Safari (Handprüfung Lehrkraft, 0.1.1) | PASS | |
 
 ### Leistung (Software-WebGL – nicht auf Geräte übertragbar)
 
@@ -157,7 +162,7 @@ Bericht: [`reviews/2026-12-09-codex-review-0.1.0.md`](reviews/2026-12-09-codex-r
 | Node-Bereich | `^20.19.0 \|\| >=22.12.0` | – | PASS |
 | Testzugriff global | nur mit `?test=1` | e2e „ohne ?test=1 …“ | PASS |
 | App.dispose ließ Listener hängen | Listener werden registriert und entfernt | Lecktests (25× Vergleichen) | PASS |
-| Myoglobin fehlt | wartet auf die Originaldatei 1A6M.cif | – | **HOLD – incomplete** |
+| Myoglobin fehlt | 1A6M von files.rcsb.org ergänzt (0.1.2) | Unit „Makromoleküle“; e2e „Myoglobin: eine Kette …“ | PASS |
 
 ## Während der Entwicklung gefundene und behobene Fehler
 

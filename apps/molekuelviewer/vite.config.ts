@@ -27,7 +27,7 @@ function licenseText(): string {
     'Protein Data Bank (wwPDB), CC0 1.0. Einzelnachweise: Datei MOLEKUELDATEN.md in diesem Paket.',
     '',
     '='.repeat(72), `SiVex Molekülbetrachter ${pkg.version} – MIT`, '='.repeat(72),
-    fs.readFileSync(path.resolve(import.meta.dirname, '../../LICENSE'), 'utf8').trim(),
+    fs.readFileSync(path.resolve(import.meta.dirname, '../../LICENSE'), 'utf8').replace(/\r\n/g, '\n').trim(),
     '',
     'Gebündelte Bibliotheken:',
   ];

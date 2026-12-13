@@ -1,6 +1,8 @@
-# Übergabe zur Prüfung (Codex) – Molekülbetrachter 0.1.1
+# Übergabe zur Prüfung (Codex) – Molekülbetrachter 0.1.2
 
-Branch `fix/molekuelviewer-0.1.1` (auf `feature/molecular-viewer-0.1`) · Stand 09.12.2026
+Branch `fix/molekuelviewer-0.1.1` (auf `feature/molecular-viewer-0.1`) · Stand 13.12.2026
+
+0.1.2 ergänzt Myoglobin, aktualisiert vier PDB-Dateien passt die Grundansicht in den freien Bereich ein, zeigt den GFP-Chromophor unter „Liganden“ und trägt die Testergebnisse der Lehrkraft nach (siehe [`CHANGELOG.md`](CHANGELOG.md)).
 
 ## Was sich seit der Review von 0.1.0 geändert hat
 
@@ -48,31 +50,27 @@ Diagnosezugriff im Browser nur mit `?test=1` in der Adresse: `window.sivexViewer
 
 **Nicht durchgeführt (Infrastruktur):**
 
-- Firefox, Edge, Safari macOS und Safari iPadOS: nur Chrome war verfügbar (Download der Playwright-Browser gesperrt). Die WebKit-Projekte sind vorbereitet.
-- Reales iPad (Safari, Touch, GPU-Leistung) und mebis-Import.
+- Firefox, Edge und iPad hat die Lehrkraft von Hand geprüft (0.1.1, positiv). Automatisierte Tests in Firefox und WebKit sowie Safari unter macOS fehlen; die Projekte sind vorbereitet.
+- mebis-Import.
 - GPU-Leistungsmessung: Alle Bildraten stammen aus Software-WebGL (SwiftShader).
 - Echtes Drag-and-drop aus dem Dateimanager; getestet ist ein synthetisches DragEvent.
 
 **Daten:**
 
-- **Myoglobin fehlt** (Vorgabe nennt es als Teststruktur). Es war keine unveränderte Datei erreichbar; RCSB und PubChem waren gesperrt. Nachtrag:
-  1. `1A6M.cif` (oder `1MBN.cif`) von files.rcsb.org nach `public/molecules/1a6m.cif` legen.
-  2. Eintrag in `src/library/catalog.ts` (`macroEntries`) ergänzen.
-  3. SHA-256 in `docs/MOLEKUELDATEN.md` eintragen.
-  4. In `library.test.ts` die Kennung zur Liste hinzufügen.
 - PubChem-CIDs und CCCBDB-Werte hat die Codex-Review online abgeglichen; CO₂ und SO₂ sind in 0.1.1 korrigiert.
-- **Vier PDB-Dateien liegen in älterer Fassung vor** (1BNA, 1CRN, 1EMA, 1UBQ): Metadaten weichen von RCSB ab, Koordinaten identisch (Codex-Abgleich). Vor 1.0 durch aktuelle RCSB-Downloads ersetzen.
 - **Butan liegt gauche statt anti vor** (berechnete Konformation).
 
 **Technik:**
 
-- NGL 2.5.0 meldet Antippen auf Touch-Geräten nicht als Klick. Der Adapter ergänzt eine Tipp-Erkennung über Pointer-Events. Am realen iPad prüfen.
+- NGL 2.5.0 meldet Antippen auf Touch-Geräten nicht als Klick. Der Adapter ergänzt eine Tipp-Erkennung über Pointer-Events.
 - NGL erzeugt den WebGL-Renderer mit `preserveDrawingBuffer: true`, was auf manchen GPUs Leistung kostet. Das lässt sich nur durch eine Änderung an NGL beheben und ist laut Vorgabe nicht vorgesehen.
 - NGL lässt einen `requestAnimationFrame`-Takt dauerhaft laufen; gerendert wird nur bei Bedarf.
 - NGL entfernt beim Freigeben `keydown`/`keyup`-Handler mit der falschen Funktion (Fehler in NGL `key-behavior.ts`). Die Handler hängen an der entfernten Zeichenfläche und werden mit ihr freigegeben. Das ist ein theoretisches Risiko, kein beobachtetes Leck (Lecktest bestanden).
 - Durchscheinende Oberflächen zeigen NGL-typische Sortierartefakte (feine Streifen an Überlappungen).
 - Der Bildexport speichert in der geteilten Ansicht nur die aktive Ansicht.
 - `file://`: läuft in Chrome; Firefox und Safari ungetestet. Risiko (ungetestet): Safari könnte Web-Worker aus `blob:` unter `file://` verweigern.
+- Bildausschnitt: Die Grundansicht passt das Molekül zwischen Kopfleiste und Dock ein (`NglRenderer.setInsets`, `fitToFreeArea`, `updateShift`). Beim Drehen oder Vergrößern kann es wieder hinter die Leisten reichen. Auf dem Telefon lässt das Dock bei Proteinen kaum Platz; dort gilt ein Drittel der Bildhöhe als Mindestbereich, und das Dock überdeckt einen Teil.
+- „Liganden“ zeigt auch Chromophore, die zur Kette gehören (Liste `CHAIN_CHROMOPHORES`, z. B. CRO im GFP). Andere veränderte Bausteine der Kette (z. B. modifizierte Basen der tRNA) nennt die Strukturinfo weiterhin als Liganden, gezeichnet werden sie dort nicht.
 - Telefone: 320 × 568 px ist per Layouttest geprüft (alles sichtbar, Ziele ≥ 44 px); ein echtes Telefon nicht.
 - Biologische Einheit: Auswahl, Messen, Drehen und Spiegeln sind gesperrt. Eine Instanzgeometrie (Operatoren auf transformierte Koordinaten anwenden) wäre der Ausbau für später.
 - SCORM-Schemata: libxml2 meldet zu `ims_xml.xsd` die bekannte Warnung „xml namespace URI cannot be the default namespace“, validiert das Manifest aber. Ob mebis das Paket akzeptiert, ist offen.
@@ -83,8 +81,10 @@ Diagnosezugriff im Browser nur mit `?test=1` in der Adresse: `window.sivexViewer
 - Keine Lernstruktur aus Protokoll, Trainer und Heft; für 0.1 ausgeschlossen.
 - TypeScript und Vite statt reiner Skripte, laut Auftrag. Gemeinsame Bausteine aus `shared/labkit` werden nicht genutzt; die Farben sind an Labkit angelehnt.
 
-## Offene Fragen an die Lehrkraft
+## Fragen an die Lehrkraft
 
-1. Soll die Spiegelung in der geteilten Ansicht einen eigenen Vergleichsmodus erhalten, z. B. „B = Spiegelbild von A“ auf einen Knopfdruck?
-2. Delokalisierte Darstellung (Kreis) als Voreinstellung – passt das zur Schreibweise im Unterricht?
-3. Kugel-Stab-Proportionen (0,28 × vdW-Radius) und Farbschema (Jmol/CPK) – passend?
+Beantwortet am 13.12.2026: Kugel-Stab-Proportionen und Farbschema passen. Ein Vergleichsmodus „B = Spiegelbild von A“ ist vorerst nicht gewünscht.
+
+Offen:
+
+- Delokalisierte Darstellung (Kreis) als Voreinstellung – passt das zur Schreibweise im Unterricht? Die Lehrkraft testet das noch.

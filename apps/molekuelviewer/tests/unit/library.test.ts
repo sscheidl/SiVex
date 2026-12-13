@@ -63,7 +63,7 @@ describe('Molekülbibliothek', () => {
   });
   it('Makromoleküle: mmCIF-Dateien vollständig lesbar, Prüfsummen dokumentiert', () => {
     const doc = fs.readFileSync(path.join(ROOT, 'docs/MOLEKUELDATEN.md'), 'utf8');
-    for (const f of ['4hhb', '1aki', '1ubq', '1crn', '1ema', '1bna', '1ehz']) {
+    for (const f of ['4hhb', '1a6m', '1aki', '1ubq', '1crn', '1ema', '1bna', '1ehz']) {
       const text = fs.readFileSync(path.join(DATA, `${f}.cif`), 'utf8');
       const m = importText(`${f}.cif`, text);
       expect(m.macro!.idCode.toLowerCase()).toBe(f);

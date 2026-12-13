@@ -66,14 +66,14 @@ test.describe('SCORM-1.2-Paket und Web-ZIP', () => {
     expect(present).toContain('LIZENZEN.txt'); // Lizenztexte gebündelter Bibliotheken (BSD verlangt Mitlieferung)
     expect(present).toContain('MOLEKUELDATEN.md');
     const lic = z.get('LIZENZEN.txt')!.toString('utf8');
-    expect(lic).toContain(fs.readFileSync(path.join(APP, '../../LICENSE'), 'utf8').trim()); // vollständiger SiVex-MIT-Text
+    expect(lic).toContain(fs.readFileSync(path.join(APP, '../../LICENSE'), 'utf8').replace(/\r\n/g, '\n').trim()); // vollständiger SiVex-MIT-Text
     expect(lic).toMatch(/colorbrewer/i); // Zusatzhinweis chroma-js/LICENSE-colors
     for (const name of ['ngl', 'three', 'molstar', 'chroma-js', 'signals', 'sprintf-js', 'tslib', 'lucide']) expect(lic).toContain(`${name} `);
     expect(present.every((n) => !n.startsWith('/') && !n.includes('..'))).toBe(true);
     // Jede Katalogdatei liegt als Original und als Datenskript bei
     const cat = JSON.parse(fs.readFileSync(path.join(APP, 'src/library/small-molecules.json'), 'utf8')) as Array<{ id: string }>;
     for (const { id } of cat) { expect(present).toContain(`molecules/${id}.sdf`); expect(present).toContain(`molecules/${id}.sdf.js`); }
-    for (const pdb of ['4hhb', '1aki', '1ubq', '1crn', '1ema', '1bna', '1ehz']) expect(present).toContain(`molecules/${pdb}.cif.js`);
+    for (const pdb of ['4hhb', '1a6m', '1aki', '1ubq', '1crn', '1ema', '1bna', '1ehz']) expect(present).toContain(`molecules/${pdb}.cif.js`);
     // Keine externen Ressourcen in HTML und CSS; Skript ohne Modul (file://-fähig)
     const html = z.get('index.html')!.toString('utf8');
     expect(html).not.toMatch(/(src|href)="(https?:)?\/\//);

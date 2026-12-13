@@ -99,7 +99,9 @@ export interface MoleculeRenderer {
   onCameraChange(fn: () => void): () => void;
   /** Zentrieren und einpassen, Blickrichtung bleibt */
   autoView(animate?: boolean): void;
-  /** Grundansicht für die aktuelle Bildgröße neu bestimmen, ohne den Blick zu ändern (Bezug der Kopplung) */
+  /** Von der Oberfläche verdeckte Ränder oben und unten (px): Das Molekül wird in den freien Bereich dazwischen eingepasst. */
+  setInsets(insets: { top: number; bottom: number }): void;
+  /** Grundansicht für die aktuelle Bildgröße neu bestimmen (Bezug der Kopplung); ein selbst gewählter Blick bleibt */
   rebaseHome(): void;
   /** Grundansicht: Startausrichtung (Hauptachsen), zentriert und eingepasst */
   resetView(): void;

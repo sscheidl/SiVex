@@ -29,6 +29,15 @@ function nglColor(layer: LayerSpec): Record<string, unknown> {
   }
 }
 
+/**
+ * Chromophore, die aus Aminosäuren der Kette entstanden sind (GFP und Verwandte). NGL zählt sie zum Polymer,
+ * im Band sind sie nicht zu erkennen; die Ebene „Liganden“ zeigt sie deshalb zusätzlich.
+ */
+const CHAIN_CHROMOPHORES = ['CRO', 'CR2', 'CRF', 'CRQ', 'CRU', 'CH6', 'GYS', 'NRQ', 'SWG'];
+
+/** Mindestabstand des Moleküls zu Kopfleiste und Dock in der Grundansicht (px) */
+const FIT_MARGIN = 8;
+
 interface LayerReprs { spec: LayerSpec; reprs: AnyRepr[] }
 
 export class NglRenderer implements MoleculeRenderer {
@@ -54,6 +63,9 @@ export class NglRenderer implements MoleculeRenderer {
   private cameraListeners = new Set<() => void>();
   /** Unterdrückt Kamerasignale bei internen Neuberechnungen (keine Weitergabe an die gekoppelte Ansicht) */
   private quiet = false;
+  /** Von Kopfleiste und Dock verdeckte Ränder (px); das Molekül sitzt mittig im freien Bereich dazwischen */
+  private insets = { top: 0, bottom: 0 };
+  private exporting = false;
   private pickListeners = new Set<(i: AtomInfo | null) => void>();
   private lostListeners = new Set<() => void>();
   private disposed = false;
@@ -109,7 +121,7 @@ export class NglRenderer implements MoleculeRenderer {
       const cp = this.stage.mouseObserver.canvasPosition;
       this.handlePick(proxy, [cp.x, cp.y]);
     });
-    this.stage.viewerControls.signals.changed.add(() => { if (!this.quiet) this.cameraListeners.forEach((f) => f()); });
+    this.stage.viewerControls.signals.changed.add(() => { this.updateShift(); if (!this.quiet) this.cameraListeners.forEach((f) => f()); });
     this.canvas = container.querySelector('canvas');
     this.canvas?.addEventListener('webglcontextlost', this.onLost, false);
     container.addEventListener('pointerdown', this.onPointerDown);
@@ -190,12 +202,17 @@ export class NglRenderer implements MoleculeRenderer {
     const parts: string[] = [];
     if (this.molecule?.kind === 'macro') {
       if (spec.scope === 'polymer') parts.push('polymer');
-      else if (spec.scope === 'ligands') parts.push('(ligand or ion)');
+      else if (spec.scope === 'ligands') parts.push(this.ligandSelection());
       else if (spec.kind === 'model' || spec.kind === 'hyperball') parts.push('not water');
       if (this.options.assembly === 'AU') { /* Auswahl gilt für die asymmetrische Einheit */ }
     }
     if (!this.options.showHydrogens) parts.push('not hydrogen');
     return parts.length ? parts.join(' and ') : '*';
+  }
+
+  private ligandSelection(): string {
+    const het = this.molecule?.macro?.hetGroups ?? [];
+    return `(${['ligand', 'ion', ...CHAIN_CHROMOPHORES.filter((r) => het.includes(r)).map((r) => `[${r}]`)].join(' or ')})`;
   }
 
   private buildLayer(spec: LayerSpec): AnyRepr[] {
@@ -225,7 +242,7 @@ export class NglRenderer implements MoleculeRenderer {
       case 'ribbon': return [c.addRepresentation('ribbon', { ...base, sele: 'polymer' })];
       case 'backbone': return [c.addRepresentation('backbone', { ...base, sele: 'polymer', radiusType: 'size', radiusSize: 0.35 })];
       case 'bases': return [c.addRepresentation('base', { ...base, sele: 'nucleic' })];
-      case 'ligands': return [c.addRepresentation('ball+stick', { ...base, sele: this.options.showHydrogens ? '(ligand or ion)' : '(ligand or ion) and not hydrogen', aspectRatio: 2.0, multipleBond: 'symmetric' })];
+      case 'ligands': return [c.addRepresentation('ball+stick', { ...base, sele: this.ligandSelection() + (this.options.showHydrogens ? '' : ' and not hydrogen'), aspectRatio: 2.0, multipleBond: 'symmetric' })];
     }
   }
 
@@ -304,7 +321,7 @@ export class NglRenderer implements MoleculeRenderer {
       this.stage.setParameters({ backgroundColor: BACKGROUND[o.theme] });
       this.updateRings(); this.updateAxes();
     }
-    if (o.projection !== prev.projection) this.stage.setParameters({ cameraType: o.projection });
+    if (o.projection !== prev.projection) { this.stage.setParameters({ cameraType: o.projection }); this.updateShift(); }
     if (o.quality !== prev.quality) { this.stage.setParameters({ quality: o.quality === 'presentation' ? 'high' : 'medium' }); this.applyPixelRatio(); }
     if (o.showAxes !== prev.showAxes) this.updateAxes();
     const rebuildLayers = o.showHydrogens !== prev.showHydrogens || o.assembly !== prev.assembly;
@@ -482,17 +499,71 @@ export class NglRenderer implements MoleculeRenderer {
     if (parts.rotation) v.rotationGroup.quaternion.set(...state.rotation);
     if (parts.translation) v.translationGroup.position.set(...state.position);
     if (parts.zoom) { v.cameraDistance = state.distance; v.updateZoom(); }
+    this.updateShift();
     // skipSignal = true: keine Weitergabe an die gekoppelte Ansicht (keine Rückkopplung)
     this.stage.viewerControls.changed(true);
   }
 
   onCameraChange(fn: () => void): () => void { this.cameraListeners.add(fn); return () => this.cameraListeners.delete(fn); }
 
-  /** Grundansicht: Startausrichtung, zentriert und eingepasst. */
+  setInsets(insets: { top: number; bottom: number }): void {
+    if (Math.abs(insets.top - this.insets.top) < 1 && Math.abs(insets.bottom - this.insets.bottom) < 1) return;
+    this.insets = { ...insets };
+    this.rebaseHome();
+    this.updateShift();
+    this.stage.viewer.requestRender();
+  }
+
+  /** Freier Bereich zwischen den Leisten: Höhe und Versatz seiner Mitte gegenüber der Bildmitte (px, positiv = tiefer) */
+  private freeArea(): { height: number; shift: number } {
+    const h = this.stage.viewer.height;
+    const sum = this.insets.top + this.insets.bottom;
+    // Auf sehr niedrigen Bildschirmen bleibt mindestens ein Drittel der Höhe als Bezug
+    const k = sum > 0 ? Math.min(1, (h * 2 / 3) / sum) : 1;
+    return { height: h - sum * k, shift: ((this.insets.top - this.insets.bottom) * k) / 2 };
+  }
+
+  /**
+   * Schiebt die Kamera in der Bildebene, sodass die Drehmitte in der Mitte des freien Bereichs liegt.
+   * Drehung, Verschiebung und Abstand (CameraState) bleiben davon unberührt; die Kopplung rechnet unverändert.
+   */
+  private updateShift(): void {
+    const v = this.stage.viewer;
+    const tan = Math.tan((v.perspectiveCamera.fov * Math.PI) / 360);
+    v.camera.position.y = this.exporting ? 0 : (this.freeArea().shift * 2 * tan * v.cameraDistance) / v.height;
+  }
+
+  /** Vergrößert den Abstand, falls das Molekül in der aktuellen Ausrichtung über den freien Bereich hinausragt. */
+  private fitToFreeArea(): void {
+    if (!this.component) return;
+    const v = this.stage.viewer;
+    const tan = Math.tan((v.perspectiveCamera.fov * Math.PI) / 360);
+    const halfH = this.freeArea().height / 2 - FIT_MARGIN, halfW = v.width / 2 - FIT_MARGIN;
+    if (halfH <= 0 || halfW <= 0) return;
+    const focal = v.height / 2 / tan;
+    const perspective = this.options.projection === 'perspective';
+    const macro = this.molecule?.kind === 'macro';
+    const t = v.translationGroup.position;
+    const p = new NGL.Vector3();
+    const ap = this.component.structure.getAtomProxy();
+    let need = 0;
+    for (let i = 0; i < this.current.length / 3; i++) {
+      ap.index = i;
+      if (macro && ap.isWater()) continue; // Wasser wird nicht dargestellt
+      p.set(this.current[3 * i] + t.x, this.current[3 * i + 1] + t.y, this.current[3 * i + 2] + t.z).applyQuaternion(v.rotationGroup.quaternion);
+      const r = this.radiusData[i];
+      // Die Kamera steht bei −z: Ein Atom mit kleinerem z liegt näher und erscheint größer
+      need = Math.max(need, Math.max((Math.abs(p.y) + r) / halfH, (Math.abs(p.x) + r) / halfW) * focal - (perspective ? p.z : 0));
+    }
+    if (need > v.cameraDistance) this.stage.viewerControls.distance(need);
+  }
+
+  /** Grundansicht: Startausrichtung, zentriert und in den freien Bereich eingepasst. */
   resetView(): void {
     this.stage.viewer.rotationGroup.quaternion.set(...this.homeRotation);
     this.resize();
     this.stage.autoView(0);
+    this.fitToFreeArea();
     // Die Grundansicht ist der Bezug für die Kopplung (Verschiebung, Zoom). Nur Laden und Zurücksetzen legen sie fest.
     if (this.component) this.home = this.getCamera();
   }
@@ -501,16 +572,22 @@ export class NglRenderer implements MoleculeRenderer {
   autoView(animate = false): void {
     this.resize();
     this.stage.autoView(animate ? 400 : 0);
+    if (!animate) this.fitToFreeArea();
   }
 
-  /** Grundansicht für die aktuelle Bildgröße neu bestimmen, ohne den sichtbaren Blick zu ändern. */
+  /**
+   * Grundansicht für die aktuelle Bildgröße neu bestimmen. Ein selbst gewählter Blick bleibt unverändert;
+   * ist der Ausschnitt noch der der Grundansicht, wird er an die neue Größe angepasst (Blickrichtung bleibt).
+   */
   rebaseHome(): void {
     if (!this.component) return;
-    const cam = this.getCamera();
+    const cam = this.getCamera(), home = this.home;
+    const near = (a: number, b: number) => Math.abs(a - b) <= 1e-4 * Math.max(1, Math.abs(b));
+    const atHome = !!home && near(cam.distance, home.distance) && cam.position.every((x, k) => near(x, home.position[k]));
     this.quiet = true;
     try {
       this.resetView();
-      this.applyCamera(cam, { rotation: true, zoom: true, translation: true });
+      this.applyCamera(cam, { rotation: true, zoom: !atHome, translation: !atHome });
     } finally { this.quiet = false; }
   }
 
@@ -547,8 +624,15 @@ export class NglRenderer implements MoleculeRenderer {
   // ---------------------------------------------------------------- Export, Größe, Ressourcen
 
   async exportPng(options: { scale: number; transparent: boolean }): Promise<Blob> {
-    const blob = await this.stage.makeImage({ factor: options.scale, antialias: true, trim: false, transparent: options.transparent });
-    return blob as Blob;
+    // Im Bild gibt es keine Leisten: Molekül in der Bildmitte, danach zurück in den freien Bereich
+    this.exporting = true;
+    this.updateShift();
+    try {
+      return await this.stage.makeImage({ factor: options.scale, antialias: true, trim: false, transparent: options.transparent }) as Blob;
+    } finally {
+      this.exporting = false;
+      if (!this.disposed) { this.updateShift(); this.stage.viewer.requestRender(); }
+    }
   }
 
   private applyPixelRatio(): void {

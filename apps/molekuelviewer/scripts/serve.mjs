@@ -5,6 +5,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.sdf': 'text/plain; charset=utf-8', '.cif': 'text/plain; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.xml': 'application/xml' };
 
@@ -27,7 +28,7 @@ export function createServer(rootDir, prefixPath = '/') {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.argv[3] ?? 4175);
   const prefix = process.argv[4] ?? '/';
   createServer(process.argv[2] ?? 'dist/molekuelviewer', prefix).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}${prefix}`));

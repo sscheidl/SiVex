@@ -73,4 +73,4 @@ Die Endung entscheidet nicht allein: Der Inhalt bestimmt das Format; bei Widersp
 - O₂ ist als Valenzstrichformel mit Doppelbindung dargestellt. Der Diradikal-Grundzustand ist so nicht abgebildet; Hinweis im Katalog.
 - SO₂, H₂SO₄ und HNO₃ zeigen eine Grenzformel (Doppelbindungen bzw. Formalladungen), keine Delokalisierung.
 - Aminosäuren liegen in der neutralen Form vor, nicht als Zwitterion; Hinweis im Katalog.
-- Myoglobin fehlt im Katalog (siehe `MOLEKUELDATEN.md`).
+- Myoglobin (1A6M) zeigt in den Atomdarstellungen alternative Seitenkettenlagen gleichzeitig (siehe `MOLEKUELDATEN.md`).

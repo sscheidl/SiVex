@@ -108,6 +108,7 @@ export class App {
     this.resizeObserver = new ResizeObserver(() => { this.panes.forEach((p) => { p.resize(); p.rebaseHome(); }); this.measureChrome(); });
     this.resizeObserver.observe(this.stageArea);
     this.resizeObserver.observe(this.topbar);
+    this.resizeObserver.observe(this.dock);
     this.render();
     this.showFirstHint();
     const first = findEntry(opts.initialEntry ?? '') ?? findEntry('ethanol')!;
@@ -340,7 +341,7 @@ export class App {
     } else if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {});
     }
-    requestAnimationFrame(() => this.panes.forEach((p) => p.resize()));
+    requestAnimationFrame(() => { this.panes.forEach((p) => p.resize()); this.measureChrome(); });
   }
 
   private setTheme(theme: Theme): void {
@@ -508,12 +509,17 @@ export class App {
     }
   }
 
-  /** Unterkante der Kopfleiste (inkl. Umbruch und Kopplungsleiste) als CSS-Variable für Etiketten, Werkzeuge und Meldungen. */
+  /**
+   * Unterkante der Kopfleiste (inkl. Umbruch und Kopplungsleiste) als CSS-Variable für Etiketten, Werkzeuge und Meldungen;
+   * verdeckte Ränder je Ansicht für das Einpassen des Moleküls (im Präsentationsmodus keine).
+   */
   private measureChrome(): void {
     const bottom = Math.ceil(this.topbar.getBoundingClientRect().bottom);
     this.root.style.setProperty('--chrome-top', `${bottom + 8}px`);
+    const dock = this.dock.getBoundingClientRect();
     for (const p of this.panes) {
-      const top = p.root.getBoundingClientRect().top;
+      const { top, bottom: paneBottom } = p.root.getBoundingClientRect();
+      p.setInsets({ top: Math.max(0, bottom - top), bottom: dock.height ? Math.max(0, paneBottom - dock.top) : 0 });
       p.root.style.setProperty('--badge-top', `${Math.max(10, bottom + 8 - top)}px`);
     }
   }

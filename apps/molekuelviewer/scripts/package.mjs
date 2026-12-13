@@ -39,7 +39,7 @@ for (const f of files.filter((x) => x.endsWith('.css'))) if (/url\((['"]?)(https
 const CRC_TABLE = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 function crc32(buf) { let c = 0xffffffff; for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
 const DOS_TIME = (12 << 11);                                   // 12:00:00
-const DOS_DATE = ((2026 - 1980) << 9) | (12 << 5) | 9;          // 09.12.2026
+const DOS_DATE = ((2026 - 1980) << 9) | (12 << 5) | 13;         // 13.12.2026
 function zip(entries) {
   const locals = [], centrals = [];
   let offset = 0;

@@ -147,6 +147,8 @@ test.describe('Touch und Layout (iPad-Querformat, Chromium-Emulation)', () => {
     await page.locator('.presets [role=radio][aria-checked=true]').focus();
     const before = await page.locator('.presets [role=radio][aria-checked=true]').getAttribute('data-key');
     await page.keyboard.press('ArrowRight');
+    // Das Dock wird im nächsten Bild neu aufgebaut
+    await expect(page.locator(`[data-key="${before}"]`)).toHaveAttribute('aria-checked', 'false');
     const after = await page.locator('.presets [role=radio][aria-checked=true]').getAttribute('data-key');
     expect(after).not.toBe(before);
     expect(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.key)).toBe(after);

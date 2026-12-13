@@ -33,6 +33,7 @@ export class Pane {
   private readonly listeners = new Set<() => void>();
   private cameraHandler: (() => void) | null = null;
   private loadSeq = 0;
+  private insets = { top: 0, bottom: 0 };
 
   constructor(id: PaneId, parent: HTMLElement, private readonly factory: RendererFactory, options: RenderOptions) {
     this.id = id;
@@ -51,6 +52,7 @@ export class Pane {
   private createRenderer(): void {
     this.renderer = this.factory(this.viewport, this.options);
     const r = this.renderer;
+    r.setInsets(this.insets);
     this.unsubscribe.push(
       r.onAtomPicked((info) => this.pick(info)),
       r.onCameraChange(() => this.cameraHandler?.()),
@@ -268,6 +270,9 @@ export class Pane {
   resize(): void { this.renderer?.resize(); }
   /** Nach Größenänderung: Bezug der Kopplung an die neue Bildgröße anpassen */
   rebaseHome(): void { this.renderer?.rebaseHome(); }
+
+  /** Von Kopfleiste und Dock verdeckte Ränder dieser Ansicht (px) */
+  setInsets(insets: { top: number; bottom: number }): void { this.insets = insets; this.renderer?.setInsets(insets); }
 
   private destroyRenderer(): void {
     this.unsubscribe.forEach((u) => u());

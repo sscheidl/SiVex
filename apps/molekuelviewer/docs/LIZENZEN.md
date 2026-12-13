@@ -2,7 +2,7 @@
 
 | Bestandteil | Version | Lizenz | im Paket |
 | --- | --- | --- | --- |
-| SiVex-Molekülbetrachter (dieser Code) | 0.1.1 | MIT (SiVex-Repository, Text in `LIZENZEN.txt`) | ja |
+| SiVex-Molekülbetrachter (dieser Code) | 0.1.2 | MIT (SiVex-Repository, Text in `LIZENZEN.txt`) | ja |
 | NGL Viewer | 2.5.0 | MIT | ja (gebündelt, unverändert) |
 | three.js (über NGL) | 0.158.0 | MIT | ja |
 | Mol* (molstar; Teile über NGL gebündelt, u. a. CIF-Leser) | 4.18.0 | MIT | ja (nur verwendete Teile) |

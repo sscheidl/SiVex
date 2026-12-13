@@ -29,7 +29,7 @@ WebGL läuft in der Testumgebung über SwiftShader (Software). Bildraten sind do
 | Benzol | ein aromatischer Ring, gleich lange Bindungen, Kreis/Grenzformel umschaltbar, Geometrie unverändert |
 | Milchsäure | Spiegelung kehrt Händigkeit um; L gespiegelt ≙ D |
 | Glucose | α/β (C1 axial/äquatorial über CIP), Sesselform; Geometrie bei Überblendung bitgleich |
-| Myoglobin | **nicht verfügbar** (keine Datei) |
+| Myoglobin | eine Kette, Häm mit O₂ als Liganden (43 + 2 Atome, dazu 2 Sulfat) |
 | Hämoglobin | Protein, 4 Ketten, Häm als Liganden (172 + 2 Atome), Schnellwahl, Farben, Oberfläche, Split mit zwei Proteinen, Lecktests |
 
 ## Ausführen

@@ -1,4 +1,4 @@
-# Molekülbetrachter (SiVex Molecular Viewer) 0.1.1 – Anforderungen und Umsetzung
+# Molekülbetrachter (SiVex Molecular Viewer) 0.1.2 – Anforderungen und Umsetzung
 
 Grundlage: Entwicklungsauftrag „SiVex Molecular Viewer V0.1“ und Ergänzung „UI/UX-Anforderungen“ (09.12.2026).
 Status je Anforderung: **umgesetzt** (mit Nachweis), **teilweise** (Einschränkung genannt), **offen** (nicht umgesetzt).
@@ -91,10 +91,10 @@ Die Renderer-Schnittstelle deckt Laden, Ebenen/Repräsentationen, Modellüberble
 | Drag-and-drop, Dateidialog | umgesetzt | Ablegen in die Ansicht unter dem Zeiger |
 | SDF, MOL2, PDB, mmCIF; zusätzlich MOL, XYZ | umgesetzt | Formatvarianten und Grenzen: `SCIENTIFIC_STANDARDS.md` Abschnitt 5; auch `.gz` |
 | Nur lokale Verarbeitung | umgesetzt | Dateien werden im Browser gelesen; CSP `connect-src 'self'`; Test: keine externen Anfragen |
-| Katalog ≈ 40 Strukturen | umgesetzt | 47 Strukturen (40 klein, 7 Makromoleküle) in fünf Bereichen |
-| Quellen, IDs, Stereochemie, Lizenz | teilweise | `MOLEKUELDATEN.md`; PubChem-CIDs und experimentelle Gasphasenwerte **nicht online abgeglichen**; drei PDB-Dateien in älterer Revisionsform |
+| Katalog ≈ 40 Strukturen | umgesetzt | 48 Strukturen (40 klein, 8 Makromoleküle) in fünf Bereichen |
+| Quellen, IDs, Stereochemie, Lizenz | umgesetzt | `MOLEKUELDATEN.md`; PubChem-CIDs und Gasphasenwerte in der Codex-Review online abgeglichen; alle PDB-Dateien aktuell von RCSB (0.1.2) |
 | Asymmetrische vs. biologische Einheit | umgesetzt | Erkennung aus mmCIF/PDB, Umschalter nur bei Abweichung; in der biologischen Einheit sind Auswahl, Messen sowie Drehen und Spiegeln gesperrt (Entscheidung Lehrkraft, 0.1.1) |
-| Myoglobin als Teststruktur | **offen** | keine unveränderte Myoglobin-Datei erreichbar (siehe `MOLEKUELDATEN.md`) |
+| Myoglobin als Teststruktur | umgesetzt (0.1.2) | 1A6M, Oxy-Form, unverändert von RCSB (siehe `MOLEKUELDATEN.md`) |
 
 ## 7. Benutzeroberfläche (Auftrag und UI/UX-Ergänzung)
 

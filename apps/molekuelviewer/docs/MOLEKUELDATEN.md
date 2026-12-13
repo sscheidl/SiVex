@@ -1,6 +1,6 @@
 # Moleküldaten: Herkunft, Stereochemie, Lizenz
 
-Stand: 09.12.2026 · 47 Strukturen (40 kleine Moleküle, 7 Makromoleküle)
+Stand: 13.12.2026 · 48 Strukturen (40 kleine Moleküle, 8 Makromoleküle)
 
 Alle Dateien liegen unter `public/molecules/`. Beim Build werden sie zusätzlich als Datenskripte `molecules/<datei>.js` ausgeliefert, damit die App auch per Doppelklick (`file://`) läuft. Inhalt und Prüfsummen der Originaldateien bleiben unverändert.
 
@@ -90,27 +90,25 @@ Weitere Konformationshinweise: Cyclohexan in Sesselform (Torsionen ±54°). Buta
 
 **Lizenz:** Die Koordinatendateien sind von SiVex erzeugt und stehen unter CC0 1.0. Sie sind frei verwendbar, auch ohne Namensnennung. Die SMILES-Zeichenketten sind Fakten und nicht schutzfähig.
 
-## 2. Makromoleküle (7)
+## 2. Makromoleküle (8)
 
-Die Röntgenstrukturen stammen aus der Protein Data Bank (wwPDB). PDB-Daten stehen unter **CC0 1.0** (wwPDB-Nutzungsbedingungen). Die RCSB-Server waren aus der Entwicklungsumgebung nicht erreichbar. Die Dateien wurden deshalb aus öffentlichen Test-Datensätzen quelloffener Projekte auf GitHub übernommen und unverändert (Byte für Byte) eingebunden.
+Die Röntgenstrukturen stammen aus der Protein Data Bank (wwPDB). PDB-Daten stehen unter **CC0 1.0** (wwPDB-Nutzungsbedingungen). Alle acht Dateien entsprechen Byte für Byte dem Download von `https://files.rcsb.org/download/<Kennung>.cif` am 13.12.2026.
 
 | Struktur | PDB | Methode, Auflösung | Erstveröffentlichung | Biologische Einheit | Herkunft der Datei | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Hämoglobin, Desoxy-Form (Mensch) | 4HHB | Röntgen, 1,74 Å | Fermi, Perutz, Shaanan, Fourme, J. Mol. Biol. 175 (1984) | Tetramer α₂β₂ = asymmetrische Einheit | molstar/molstar@edf9a56, `packages/seq/examples/fixtures/structures/4HHB.cif.gz` (dort 2026-11-20 direkt von files.rcsb.org; Prüfsumme der entpackten Datei mit der dort dokumentierten identisch) | `2d3ca1bf21ddff35af2e2bc5d331720f7bfc46a16c4829ea3ec1b41062d5f5a6` |
-| Transfer-RNA Phe (Hefe) | 1EHZ | Röntgen, 1,93 Å | Shi, Moore, RNA (2000) | Monomer | molstar/molstar@edf9a56, ebenda `1EHZ.cif.gz` (Prüfsumme wie dokumentiert) | `3021dd2b6461f850bb66d6748d3c22a5e1bb6cc891c625c15d793f38215b28ab` |
-| Lysozym (Hühnereiweiß) | 1AKI | Röntgen, 1,5 Å | Artymiuk et al. (1982) | Monomer | biotite-dev/biotite@24c8020, `tests/structure/data/pdb/1aki.cif` | `16d16e232218abc7ce6352d76126821c23e7a79d88e1fc709368f269c6762f47` |
-| B-DNA-Dodecamer CGCGAATTCGCG | 1BNA | Röntgen, 1,9 Å | Drew et al., PNAS 78 (1981) | Doppelstrang = asymmetrische Einheit | biotite-dev/biotite@24c8020, `tests/structure/data/base_pairs/1bna.cif` | `10de0d89ea848ae1c7375457a68531e7dd0ca854b5712b29a030ba53c5653721` |
-| Ubiquitin | 1UBQ | Röntgen, 1,8 Å | Vijay-Kumar et al., J. Mol. Biol. 194 (1987) | Monomer | 3dmol/3Dmol.js@2cd4c0c, `tests/test_structs/1ubq.cif` | `2447e40c87fa62ab4e5757de17b740bce45a0662fb7a25ad3bcb94030cdc9dea` |
-| Crambin | 1CRN | Röntgen, 1,5 Å | Teeter (1984) | Monomer | nglviewer/ngl@0db8803, `data/1CRN.cif` | `383b1948b13742f6b4feb105846415f45c4b56b6a7996c44a6c0cba74f704ee2` |
-| Grün fluoreszierendes Protein | 1EMA | Röntgen, 1,9 Å | Ormö et al., Science 273 (1996) | Monomer | nglviewer/ngl@0db8803, `data/1ema.cif` | `f70a769b30faa2d0d46d732c4e53ab92acf4035e1906f8165ad37dbd85a427a1` |
+| Hämoglobin, Desoxy-Form (Mensch) | 4HHB | Röntgen, 1,74 Å | Fermi, Perutz, Shaanan, Fourme, J. Mol. Biol. 175 (1984) | Tetramer α₂β₂ = asymmetrische Einheit | files.rcsb.org, abgerufen 13.12.2026 (seit 0.1.0 unverändert) | `2d3ca1bf21ddff35af2e2bc5d331720f7bfc46a16c4829ea3ec1b41062d5f5a6` |
+| Myoglobin, Oxy-Form (Pottwal) | 1A6M | Röntgen, 1,0 Å | Vojtěchovský, Chu, Berendzen, Sweet, Schlichting, Biophys. J. 77 (1999) | Monomer | files.rcsb.org, abgerufen 13.12.2026 | `25ae24d2b518a7cb7ef24aeb1eb3fc5c35707ce4e696956d11b8f9fdf9fa7218` |
+| Transfer-RNA Phe (Hefe) | 1EHZ | Röntgen, 1,93 Å | Shi, Moore, RNA (2000) | Monomer | files.rcsb.org, abgerufen 13.12.2026 (seit 0.1.0 unverändert) | `3021dd2b6461f850bb66d6748d3c22a5e1bb6cc891c625c15d793f38215b28ab` |
+| Lysozym (Hühnereiweiß) | 1AKI | Röntgen, 1,5 Å | Artymiuk et al. (1982) | Monomer | files.rcsb.org, abgerufen 13.12.2026 (seit 0.1.0 unverändert) | `16d16e232218abc7ce6352d76126821c23e7a79d88e1fc709368f269c6762f47` |
+| B-DNA-Dodecamer CGCGAATTCGCG | 1BNA | Röntgen, 1,9 Å | Drew et al., PNAS 78 (1981) | Doppelstrang = asymmetrische Einheit | files.rcsb.org, abgerufen 13.12.2026 | `76d550f32963de46f4f3c63caacb530f91a24f333fbc4312766d240b14e8cf30` |
+| Ubiquitin | 1UBQ | Röntgen, 1,8 Å | Vijay-Kumar et al., J. Mol. Biol. 194 (1987) | Monomer | files.rcsb.org, abgerufen 13.12.2026 | `056f98710cb2b36f633c45e41902a02eb446e82871da21ff2dd44f74a56ca0f6` |
+| Crambin | 1CRN | Röntgen, 1,5 Å | Teeter (1984) | Monomer | files.rcsb.org, abgerufen 13.12.2026 | `23787562c427d7c1abe5420e86d5f1d0a6c7007dec1e8ce85645a6d69c32e8ba` |
+| Grün fluoreszierendes Protein | 1EMA | Röntgen, 1,9 Å | Ormö et al., Science 273 (1996) | Monomer | files.rcsb.org, abgerufen 13.12.2026 | `b7d583424b6f960a7421fd4c88cdb6bbb10025667cd863d8cd14f70bc775aceb` |
 
-**Einschränkungen dieser Dateien:**
+**Hinweise zu diesen Dateien:**
 
-- 4HHB und 1EHZ sind nachweislich aktuelle RCSB-Dateien.
-- 1UBQ, 1CRN und 1EMA tragen noch das ältere Revisionsformat (`_database_PDB_rev`). Es sind ältere Dateiversionen.
-- Abgleich durch die Codex-Review (09.12.2026) mit der aktuellen RCSB-Fassung: 1AKI, 1EHZ und 4HHB sind bytegleich; 1BNA, 1CRN, 1EMA und 1UBQ unterscheiden sich in Metadaten, die Atomkoordinaten sind identisch.
-- **Vor Version 1.0 alle sieben Dateien durch aktuelle Downloads von files.rcsb.org ersetzen** und die Prüfsummen hier eintragen. Der Unit-Test erzwingt den Eintrag.
+- 1BNA, 1CRN, 1EMA und 1UBQ lagen bis 0.1.1 in älterer Fassung vor (aus Test-Datensätzen auf GitHub) und wurden in 0.1.2 ersetzt. Die Atomkoordinaten sind unverändert (Atom für Atom verglichen). In 1EMA ist der Chromophor (Rest CRO, 22 Atome) jetzt als `HETATM` statt `ATOM` geführt; er bleibt Teil der Kette.
+- 1A6M ist hochaufgelöst und enthält für einen Teil der Seitenketten und Wassermoleküle zwei Lagen (A/B, je 139 Atome). In der Darstellung „Atome“ und „Kalotten“ sind beide Lagen gleichzeitig zu sehen; die Bänder sind davon nicht betroffen. Die Datei enthält außerdem zwei Sulfat-Ionen aus der Kristallisation. Sie erscheinen mit dem Häm als Liganden.
+- Die Dateien dürfen nicht umformatiert werden, auch nicht durch die Zeilenenden-Umwandlung von Git unter Windows (`.gitattributes` in diesem App-Ordner). Der Unit-Test vergleicht die Prüfsummen.
 
-**Myoglobin fehlt.** Die Vorgabe nennt Myoglobin als Teststruktur. In keiner erreichbaren Quelle fand sich eine unveränderte Myoglobin-Datei: Die einzige gefundene (2MB5 in Acellera/moleculekit) ist ohne Kopfdaten und mit umbenannten Resten bearbeitet und wurde verworfen. Ersatzweise zeigt Hämoglobin dieselbe Globin-Faltung samt Häm. Nachtrag: 1MBN oder 1A6M (mmCIF) von files.rcsb.org laden, nach `public/molecules/` legen und einen Eintrag in `src/library/catalog.ts` ergänzen (siehe HANDOVER.md).
-
-**Asymmetrische Einheit und biologische Einheit:** Bei allen sieben Katalogstrukturen sind beide identisch (geprüft über `pdbx_struct_assembly_gen`: Operator „1“, alle Ketten). Der Viewer erkennt Abweichungen bei importierten Dateien (mmCIF: `pdbx_struct_assembly_gen`; PDB: `REMARK 350`). Nur dann bietet er unter „Ansicht → Einheit“ die Umschaltung an.
+**Asymmetrische Einheit und biologische Einheit:** Bei allen acht Katalogstrukturen sind beide identisch (geprüft über `pdbx_struct_assembly_gen`: Operator „1“, alle Ketten). Der Viewer erkennt Abweichungen bei importierten Dateien (mmCIF: `pdbx_struct_assembly_gen`; PDB: `REMARK 350`). Nur dann bietet er unter „Ansicht → Einheit“ die Umschaltung an.
