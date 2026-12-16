@@ -1,1 +1,1 @@
-2ec138b7f3aab2604eb1b6f6546320ec5073b44890c0a8da51c41587723e6ab7  molecular-viewer-embed-0.1.2-web.zip
+940cde2117e53650f0197b73f269fa96df7afaa1678eb90fb7190bc99c906d1c  molecular-viewer-embed-0.1.2-web.zip

@@ -206,6 +206,26 @@ for (const width of [320, 500, 800]) {
   });
 }
 
+test('außerhalb der runden Rahmenecken ist der Hintergrund der einbettenden Seite zu sehen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openFrame(page);
+  await page.evaluate(() => { document.body.style.background = 'rgb(200, 30, 90)'; });
+  const shot = (await page.locator('iframe').screenshot()).toString('base64');
+  const corners = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const copy = document.createElement('canvas');
+    [copy.width, copy.height] = [image.width, image.height];
+    const ctx = copy.getContext('2d')!;
+    ctx.drawImage(image, 0, 0);
+    const [right, bottom] = [copy.width - 2, copy.height - 2];
+    return [[1, 1], [right, 1], [1, bottom], [right, bottom]]
+      .map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data.subarray(0, 3)));
+  }, shot);
+  expect(corners).toEqual(Array(4).fill([200, 30, 90]));
+});
+
 test('Request-Logging blockiert Fremdhosts; keine Cookies, kein Storage und keine Diagnose-API', async ({ page, context, baseURL }) => {
   const external: string[] = [];
   const requests: string[] = [];

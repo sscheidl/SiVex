@@ -36,6 +36,12 @@ CHROME_PATH=/usr/bin/chromium npm run test:e2e -- --project chromium-desktop --g
 
 Der Chromium-Lauf umfasst 15 bestandene Browserfälle inklusive Screenshot-Erzeugung. WebKit hat 12 Fälle bestanden. Screenshot-Erzeugung und erzwungener Kontextverlust liefen dort entsprechend der Testkonfiguration nicht mit. Mit NGL 2.5.0 wurden zusätzlich die Häm-Atomzahlen der beiden Selektionen direkt aus dem eingelesenen mmCIF ausgezählt. Die [vier Bildschirmfotos](screenshots/embed/) zeigen die Ausgabe mit ausgeschalteter Rotation bei 800 und 320 px.
 
+## Nachtrag: Fensterecken (Windows 11, Edge 159)
+
+Die einbettende Seite ist jetzt außerhalb der runden Rahmenecken zu sehen. Vorher lag dort der weiße Hintergrund des iframe-Dokuments. Ein neuer Browsertest prüft die vier Eckpixel vor einer farbigen Musterseite. Er scheitert mit dem vorherigen ZIP und besteht mit dem neuen.
+
+Der vollständige Embed-Lauf mit dem installierten Edge hat 16 Fälle bestanden, einschließlich Screenshot-Erzeugung und iPad-Emulation. Die vier Eckpixel stimmen auch in Firefox 159 unter Windows, wo das Widget mit WebGL lädt. Die Bildschirmfotos in diesem Ordner stammen aus dem ersten Lauf. Offen bleibt Safari auf einem realen iPad.
+
 ## Ausstehende Freigabe
 
 Der Webmaster oder die Lehrkraft prüft auf einem realen iPad, ob Drehen, Pinch und das Scrollen der Joomla-Seite um den iframe mit Safari wie vorgesehen funktionieren. Die finale Einbettung auf dem EMG-Webserver und die fachliche Freigabe sind offen. Die Embed Edition benötigt entsprechend dem Auftrag keinen SCORM-Build. Der Full-Edition-SCORM-Build und die SCORM-Schnittstelle wurden lokal geprüft. Ein mebis-Import gehört weiterhin zur offenen Full-Edition-Freigabe.
