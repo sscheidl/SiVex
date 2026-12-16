@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pkg from './package.json' with { type: 'json' };
 
-const MOLECULE_DIR = path.resolve(import.meta.dirname, 'public/molecules');
+const APP_DIR = import.meta.dirname;
 
 /** Verpackt eine Moleküldatei als klassisches Skript, das sich auch unter file:// laden lässt (kein fetch nötig). */
 export function wrapMolecule(fileName: string, text: string): string {
-  return `/* SiVex Molecular Viewer – Moleküldaten ${fileName}; Herkunft: docs/MOLEKUELDATEN.md */\n`
+  return `/* SiVex Molecular Viewer – Moleküldaten ${fileName}; Herkunft: MOLEKUELDATEN.md */\n`
     + `(window.__SIVEX_MOLECULE__||function(){})(${JSON.stringify(fileName)},${JSON.stringify(text)});\n`;
 }
 
@@ -19,11 +19,12 @@ export function wrapMolecule(fileName: string, text: string): string {
  */
 /** Lizenztexte aller in app.js gebündelten Bibliotheken (Weitergabe als Binärdatei verlangt den Text). */
 const BUNDLED = ['ngl', 'three', 'molstar', 'chroma-js', 'signals', 'sprintf-js', 'tslib', 'lucide'];
-function licenseText(): string {
+function licenseText(embed: boolean): string {
   const parts = [
     'Molekülbetrachter (SiVex Molecular Viewer) – Lizenzen',
     '',
-    'Moleküldaten: kleine Moleküle CC0 1.0 (SiVex, berechnet); Proteine und Nukleinsäuren aus der',
+    embed ? 'Moleküldaten: Hämoglobin (PDB 1A3N) aus der'
+      : 'Moleküldaten: kleine Moleküle CC0 1.0 (SiVex, berechnet); Proteine und Nukleinsäuren aus der',
     'Protein Data Bank (wwPDB), CC0 1.0. Einzelnachweise: Datei MOLEKUELDATEN.md in diesem Paket.',
     '',
     '='.repeat(72), `SiVex Molekülbetrachter ${pkg.version} – MIT`, '='.repeat(72),
@@ -31,7 +32,7 @@ function licenseText(): string {
     '',
     'Gebündelte Bibliotheken:',
   ];
-  for (const name of BUNDLED) {
+  for (const name of BUNDLED.filter((name) => !embed || name !== 'lucide')) {
     const dir = path.resolve(import.meta.dirname, 'node_modules', name);
     const pj = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
     const lic = pj.license ?? pj.licenses?.map((l: { type: string }) => l.type).join(', ') ?? (name === 'chroma-js' ? 'BSD-3-Clause (Text unten)' : 'siehe Text');
@@ -49,25 +50,30 @@ function licenseText(): string {
   return parts.join('\n') + '\n';
 }
 
-function sivexStatic(): Plugin {
+function sivexStatic(embed: boolean): Plugin {
+  const sources = path.join(APP_DIR, embed ? 'embed' : 'docs');
+  const molecules = path.resolve(APP_DIR, embed ? 'embed/public/molecules' : 'public/molecules');
   return {
     name: 'sivex-static',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const m = /\/molecules\/([\w.-]+)\.js$/.exec(req.url ?? '');
         if (!m) return next();
-        const file = path.join(MOLECULE_DIR, m[1]);
+        const file = path.join(molecules, m[1]);
         if (!fs.existsSync(file)) return next();
         res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
         res.end(wrapMolecule(m[1], fs.readFileSync(file, 'utf8')));
       });
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'LIZENZEN.txt', source: licenseText() });
+      this.emitFile({ type: 'asset', fileName: 'LIZENZEN.txt', source: licenseText(embed) });
       // Herkunft und Lizenz jeder Moleküldatei als mitgelieferte Dokumentation
-      this.emitFile({ type: 'asset', fileName: 'MOLEKUELDATEN.md', source: fs.readFileSync(path.resolve(import.meta.dirname, 'docs/MOLEKUELDATEN.md'), 'utf8') });
-      for (const f of fs.readdirSync(MOLECULE_DIR).sort()) {
-        this.emitFile({ type: 'asset', fileName: `molecules/${f}.js`, source: wrapMolecule(f, fs.readFileSync(path.join(MOLECULE_DIR, f), 'utf8')) });
+      this.emitFile({ type: 'asset', fileName: 'MOLEKUELDATEN.md', source: fs.readFileSync(path.join(sources, 'MOLEKUELDATEN.md'), 'utf8') });
+      if (embed) {
+        this.emitFile({ type: 'asset', fileName: 'README.md', source: fs.readFileSync(path.join(sources, 'README.md'), 'utf8') });
+      }
+      for (const f of fs.readdirSync(molecules).sort()) {
+        this.emitFile({ type: 'asset', fileName: `molecules/${f}.js`, source: wrapMolecule(f, fs.readFileSync(path.join(molecules, f), 'utf8')) });
       }
     },
     transformIndexHtml: {
@@ -82,27 +88,36 @@ function sivexStatic(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: './',
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  plugins: [sivexStatic()],
-  build: {
-    outDir: 'dist/molekuelviewer',
-    emptyOutDir: true,
-    target: ['es2020', 'safari15'],
-    assetsDir: 'assets',
-    sourcemap: false,
-    modulePreload: false,
-    cssCodeSplit: false,
-    chunkSizeWarningLimit: 1600,
-    rollupOptions: {
-      output: {
-        format: 'iife',
-        entryFileNames: 'assets/app.js',
-        assetFileNames: 'assets/[name][extname]',
+export default defineConfig(({ mode }) => {
+  const embed = mode === 'embed';
+  return {
+    root: embed ? path.join(APP_DIR, 'embed') : APP_DIR,
+    base: './',
+    define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+    plugins: [sivexStatic(embed)],
+    build: {
+      outDir: path.join(APP_DIR, 'dist', embed ? 'molecular-viewer-embed' : 'molekuelviewer'),
+      emptyOutDir: true,
+      target: ['es2020', 'safari15'],
+      assetsDir: 'assets',
+      sourcemap: false,
+      modulePreload: false,
+      cssCodeSplit: false,
+      chunkSizeWarningLimit: 1600,
+      rollupOptions: {
+        output: {
+          format: 'iife',
+          entryFileNames: 'assets/app.js',
+          assetFileNames: 'assets/[name][extname]',
+        },
       },
     },
-  },
-  server: { host: '127.0.0.1', port: 5175, strictPort: true },
-  preview: { host: '127.0.0.1', port: 4175, strictPort: true },
+    server: {
+      host: '127.0.0.1',
+      port: embed ? 5177 : 5175,
+      strictPort: true,
+      ...(embed ? { fs: { allow: [APP_DIR] } } : {}),
+    },
+    preview: { host: '127.0.0.1', port: embed ? 4177 : 4175, strictPort: true },
+  };
 });

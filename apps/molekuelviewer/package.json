@@ -23,7 +23,11 @@
     "test:e2e": "playwright test",
     "package": "node scripts/package.mjs",
     "molecules": "python3 -I tools/generate_small_molecules.py",
-    "test:all": "npm run build && npm test && npm run package -- --no-build && npm run test:e2e"
+    "test:all": "npm run build && npm test && npm run package -- --no-build && npm run test:e2e",
+    "dev:embed": "vite --mode embed",
+    "build:embed": "tsc --noEmit -p . && vite build --mode embed",
+    "package:embed": "node scripts/package.mjs --embed",
+    "test:e2e:embed": "playwright test --config playwright.embed.config.ts"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

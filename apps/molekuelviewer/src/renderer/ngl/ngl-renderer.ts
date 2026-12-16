@@ -18,17 +18,6 @@ const BACKGROUND = { light: '#e8edf3', dark: '#10161e' } as const;
 const HIGHLIGHT_COLOR = '#ffb000';
 const RING_COLOR = { light: '#3a4554', dark: '#c9d3de' } as const;
 
-/** Farbschema → NGL */
-function nglColor(layer: LayerSpec): Record<string, unknown> {
-  switch (layer.color) {
-    case 'element': return { colorScheme: 'element' };
-    case 'chain': return { colorScheme: 'chainname' };
-    case 'sstruc': return { colorScheme: 'sstruc' };
-    case 'rainbow': return { colorScheme: 'residueindex' };
-    case 'uniform': return { colorScheme: 'uniform', colorValue: layer.uniformColor };
-  }
-}
-
 /**
  * Chromophore, die aus Aminosäuren der Kette entstanden sind (GFP und Verwandte). NGL zählt sie zum Polymer,
  * im Band sind sie nicht zu erkennen; die Ebene „Liganden“ zeigt sie deshalb zusätzlich.
@@ -46,6 +35,7 @@ export class NglRenderer implements MoleculeRenderer {
   private component: any = null;
   private molecule: Molecule | null = null;
   private layers = new Map<string, LayerReprs>();
+  private chainSchemes = new Map<NonNullable<LayerSpec['chainColors']>, string>();
   private layerOrder: LayerSpec[] = [];
   private blend = 1;
   private options: RenderOptions;
@@ -98,7 +88,7 @@ export class NglRenderer implements MoleculeRenderer {
     this.container = container;
     this.options = options;
     this.stage = new NGL.Stage(container, {
-      backgroundColor: BACKGROUND[options.theme],
+      backgroundColor: options.backgroundColor ?? BACKGROUND[options.theme],
       cameraType: options.projection,
       quality: options.quality === 'presentation' ? 'high' : 'medium',
       sampleLevel: 0,
@@ -112,6 +102,10 @@ export class NglRenderer implements MoleculeRenderer {
       zoomSpeed: 1.2,
       hoverTimeout: -1,
     });
+    if (!this.stage.viewer.renderer) {
+      container.replaceChildren();
+      throw new Error('WebGL konnte nicht initialisiert werden.');
+    }
     // Nur Kamerabedienung: Strukturen dürfen sich nicht per Maus verschieben oder drehen lassen,
     // Strukturtransformationen laufen ausschließlich über den Core.
     const mc = this.stage.mouseControls;
@@ -215,6 +209,27 @@ export class NglRenderer implements MoleculeRenderer {
     return `(${['ligand', 'ion', ...CHAIN_CHROMOPHORES.filter((r) => het.includes(r)).map((r) => `[${r}]`)].join(' or ')})`;
   }
 
+  private layerColor(layer: LayerSpec): Record<string, unknown> {
+    switch (layer.color) {
+      case 'element': return { colorScheme: 'element' };
+      case 'chain': {
+        if (!layer.chainColors) return { colorScheme: 'chainname' };
+        let scheme = this.chainSchemes.get(layer.chainColors);
+        if (!scheme) {
+          const colors: Parameters<typeof NGL.ColormakerRegistry.addSelectionScheme>[0] =
+            Object.entries(layer.chainColors).map(([chain, color]) => [color, `:${chain}`, undefined]);
+          colors.push(['#566879', '*', undefined]);
+          scheme = NGL.ColormakerRegistry.addSelectionScheme(colors);
+          this.chainSchemes.set(layer.chainColors, scheme);
+        }
+        return { colorScheme: scheme };
+      }
+      case 'sstruc': return { colorScheme: 'sstruc' };
+      case 'rainbow': return { colorScheme: 'residueindex' };
+      case 'uniform': return { colorScheme: 'uniform', colorValue: layer.uniformColor };
+    }
+  }
+
   private buildLayer(spec: LayerSpec): AnyRepr[] {
     const c = this.component;
     const base = {
@@ -226,7 +241,7 @@ export class NglRenderer implements MoleculeRenderer {
       metalness: 0.0,
       depthWrite: spec.opacity >= 0.99,
       side: 'front',
-      ...nglColor(spec),
+      ...this.layerColor(spec),
     };
     switch (spec.kind) {
       case 'model': {
@@ -263,9 +278,9 @@ export class NglRenderer implements MoleculeRenderer {
         entry.reprs = this.buildLayer(spec);
       } else {
         // Nur Darstellungsparameter ändern – kein Neuaufbau der Geometrie
-        const colorChanged = old.color !== spec.color || old.uniformColor !== spec.uniformColor;
+        const colorChanged = old.color !== spec.color || old.uniformColor !== spec.uniformColor || old.chainColors !== spec.chainColors;
         const params: Record<string, unknown> = {};
-        if (colorChanged) Object.assign(params, nglColor(spec));
+        if (colorChanged) Object.assign(params, this.layerColor(spec));
         if (old.opacity !== spec.opacity) Object.assign(params, { opacity: spec.opacity, depthWrite: spec.opacity >= 0.99 });
         for (const r of entry.reprs) {
           if (Object.keys(params).length) r.setParameters(params);
@@ -317,10 +332,10 @@ export class NglRenderer implements MoleculeRenderer {
     const prev = this.options;
     this.options = { ...prev, ...options };
     const o = this.options;
-    if (o.theme !== prev.theme) {
-      this.stage.setParameters({ backgroundColor: BACKGROUND[o.theme] });
-      this.updateRings(); this.updateAxes();
+    if (o.theme !== prev.theme || o.backgroundColor !== prev.backgroundColor) {
+      this.stage.setParameters({ backgroundColor: o.backgroundColor ?? BACKGROUND[o.theme] });
     }
+    if (o.theme !== prev.theme) { this.updateRings(); this.updateAxes(); }
     if (o.projection !== prev.projection) { this.stage.setParameters({ cameraType: o.projection }); this.updateShift(); }
     if (o.quality !== prev.quality) { this.stage.setParameters({ quality: o.quality === 'presentation' ? 'high' : 'medium' }); this.applyPixelRatio(); }
     if (o.showAxes !== prev.showAxes) this.updateAxes();
@@ -683,6 +698,8 @@ export class NglRenderer implements MoleculeRenderer {
     try { this.stage.removeAllComponents(); } catch { /* nichts zu entfernen */ }
     const renderer = this.stage.viewer?.renderer;
     this.stage.dispose();
+    for (const scheme of this.chainSchemes.values()) NGL.ColormakerRegistry.removeScheme(scheme);
+    this.chainSchemes.clear();
     // WebGL-Kontext sofort freigeben statt auf die Speicherbereinigung zu warten:
     // Browser erlauben nur eine begrenzte Zahl gleichzeitiger Kontexte (Safari/iPad besonders wenige).
     try { renderer?.forceContextLoss?.(); } catch { /* Kontext bereits verloren */ }

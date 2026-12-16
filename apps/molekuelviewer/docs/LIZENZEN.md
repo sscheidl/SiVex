@@ -26,3 +26,7 @@ Der Build erzeugt `LIZENZEN.txt` mit dem vollständigen SiVex-MIT-Text (aus `LIC
   - `package.json` enthält `"scarfSettings": { "enabled": false }`.
   - Empfohlen wird `npm ci --ignore-scripts`; der Build braucht keine Installationsskripte.
 - Zur Laufzeit gibt es keine Telemetrie. NGL enthält Datenbank-URLs (RCSB, PubChem) als Zeichenketten für seine `rcsb://`-Datenquellen. Der Viewer nutzt sie nicht, und die Content-Security-Policy (`connect-src 'self'`) würde solche Verbindungen blockieren.
+
+## Embed Edition
+
+Das Embed-Web-ZIP liefert die Lizenztexte des SiVex-Codes und der für NGL gebündelten Bibliotheken mit. Der eigene [Nachweis für 1A3N](../embed/MOLEKUELDATEN.md) dokumentiert Herkunft und CC0-Lizenz. Die Scarf-Deaktivierung und Installation mit `--ignore-scripts` gelten für beide Ausgaben.

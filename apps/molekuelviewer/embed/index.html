@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>SiVex Molecular Viewer</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <figure id="viewer" class="viewer" aria-labelledby="caption">
+    <div class="stage">
+      <div id="canvas" class="canvas" role="img" aria-labelledby="caption"></div>
+      <p id="status" class="status" role="status">Molekül wird geladen …</p>
+      <noscript><p class="status">Für die 3D-Ansicht wird JavaScript benötigt.</p></noscript>
+    </div>
+    <div class="controls">
+      <button id="reset" type="button" disabled>
+        <span class="reset-mark" aria-hidden="true">↺</span> Ansicht zurücksetzen
+      </button>
+      <button id="spin" type="button" role="switch" aria-checked="false" disabled>
+        Rotation <span id="spin-state" class="spin-state" aria-hidden="true">Aus</span>
+      </button>
+      <fieldset id="mode" class="mode" disabled>
+        <legend class="sr-only">Darstellung</legend>
+        <label><input type="radio" name="model" value="cartoon" checked><span>Bänder</span></label>
+        <label><input type="radio" name="model" value="model"><span>Kugel-Stab</span></label>
+      </fieldset>
+    </div>
+    <figcaption class="caption">
+      <span id="caption">Molekülansicht</span>
+      <small>SiVex Molecular Viewer</small>
+    </figcaption>
+  </figure>
+  <script type="module" src="../src/embed/main.ts"></script>
+</body>
+</html>

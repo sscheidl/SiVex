@@ -112,3 +112,7 @@ Die Röntgenstrukturen stammen aus der Protein Data Bank (wwPDB). PDB-Daten steh
 - Die Dateien dürfen nicht umformatiert werden, auch nicht durch die Zeilenenden-Umwandlung von Git unter Windows (`.gitattributes` in diesem App-Ordner). Der Unit-Test vergleicht die Prüfsummen.
 
 **Asymmetrische Einheit und biologische Einheit:** Bei allen acht Katalogstrukturen sind beide identisch (geprüft über `pdbx_struct_assembly_gen`: Operator „1“, alle Ketten). Der Viewer erkennt Abweichungen bei importierten Dateien (mmCIF: `pdbx_struct_assembly_gen`; PDB: `REMARK 350`). Nur dann bietet er unter „Ansicht → Einheit“ die Umschaltung an.
+
+## 3. Embed Edition
+
+Die zusätzlich ausgelieferte Struktur 1A3N gehört zum lokalen Embed-Profil. Der eigene [Daten- und Lizenznachweis](../embed/MOLEKUELDATEN.md) erläutert die biologische Einheit, Häm-Prüfung, Farben und Prüfsumme. Der bestehende Katalogeintrag 4HHB bleibt Bestandteil der Full Edition.
