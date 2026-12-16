@@ -1,6 +1,7 @@
 // Erzeugt aus dem frischen Build (dist/molekuelviewer) die Auslieferungsartefakte:
 //   release/molekuelviewer-<version>-web.zip      – statische Web-App (Ordner molekuelviewer/ mit index.html)
 //   release/molekuelviewer-<version>-scorm12.zip  – SCORM-1.2-Lernpaket für mebis/Moodle (imsmanifest.xml im Stamm)
+//   release/embed/molecular-viewer-embed-<version>-web.zip und eigene Prüfsummen (--embed)
 //   release/SHA256SUMS.txt                        – Prüfsummen
 // Eigener ZIP-Schreiber (zlib) mit festen Zeitstempeln und sortierten Einträgen:
 // wiederholte Builds aus demselben Quellstand ergeben bitgleiche Dateien.
@@ -17,11 +18,15 @@ const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
 const meta = JSON.parse(fs.readFileSync(path.join(app, 'sivex.json'), 'utf8'));
 const version = pkg.version;
 if (meta.version !== version) throw new Error(`Version in sivex.json (${meta.version}) ≠ package.json (${version})`);
-const dist = path.join(app, 'dist', 'molekuelviewer');
-const out = path.join(app, 'release');
+const embed = process.argv.includes('--embed');
+const edition = embed ? 'molecular-viewer-embed' : 'molekuelviewer';
+const dist = path.join(app, 'dist', edition);
+const out = embed ? path.join(app, 'release', 'embed') : path.join(app, 'release');
 
 if (!process.argv.includes('--no-build')) {
-  execFileSync(process.execPath, [path.join(app, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn'], { cwd: app, stdio: 'inherit' });
+  const args = [path.join(app, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn'];
+  if (embed) args.push('--mode', 'embed');
+  execFileSync(process.execPath, args, { cwd: app, stdio: 'inherit' });
 }
 
 const walk = (d, base = d) => fs.readdirSync(d, { withFileTypes: true })
@@ -100,20 +105,34 @@ ${files.map((f) => `      <file href="${xml(f)}"/>`).join('\n')}
 
 // ------------------------------------------------------------------ Schreiben
 fs.mkdirSync(out, { recursive: true });
-const names = { web: `molekuelviewer-${version}-web.zip`, scorm: `molekuelviewer-${version}-scorm12.zip` };
-for (const f of fs.readdirSync(out)) if (/^molekuelviewer-/.test(f) && !Object.values(names).includes(f)) fs.rmSync(path.join(out, f));
-fs.writeFileSync(path.join(out, names.web), zip(files.map((f) => ({ name: 'molekuelviewer/' + f, data: read(f) }))));
-// Vom Manifest referenzierte Schemata (IMS CP, IMS MD, ADL CP) liegen im Paketstamm, siehe scorm12-schemas/HERKUNFT.md
-const schemaDir = path.join(app, 'scorm12-schemas');
-const schemas = fs.readdirSync(schemaDir).filter((f) => f.endsWith('.xsd')).sort();
-for (const ref of manifest.match(/\S+\.xsd/g) ?? []) if (!schemas.includes(ref)) throw new Error(`Manifest verweist auf fehlendes Schema ${ref}`);
-for (const f of schemas) if (files.includes(f)) throw new Error(`Namenskonflikt: ${f}`);
-fs.writeFileSync(path.join(out, names.scorm), zip([
-  { name: 'imsmanifest.xml', data: Buffer.from(manifest, 'utf8') },
-  ...schemas.map((f) => ({ name: f, data: fs.readFileSync(path.join(schemaDir, f)) })),
-  ...files.map((f) => ({ name: f, data: read(f) })),
-]));
-const sums = Object.values(names).map((n) => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(out, n))).digest('hex')}  ${n}`).join('\n') + '\n';
+const web = `${edition}-${version}-web.zip`;
+const scorm = `${edition}-${version}-scorm12.zip`;
+const names = embed ? [web] : [web, scorm];
+for (const f of fs.readdirSync(out)) {
+  if (f.startsWith(edition + '-') && !names.includes(f)) fs.rmSync(path.join(out, f));
+}
+fs.writeFileSync(path.join(out, web), zip(files.map((f) => ({ name: `${edition}/${f}`, data: read(f) }))));
+
+let fileCount = String(files.length);
+if (!embed) {
+  // Vom Manifest referenzierte Schemata (IMS CP, IMS MD, ADL CP) liegen im Paketstamm.
+  const schemaDir = path.join(app, 'scorm12-schemas');
+  const schemas = fs.readdirSync(schemaDir).filter((f) => f.endsWith('.xsd')).sort();
+  for (const ref of manifest.match(/\S+\.xsd/g) ?? []) if (!schemas.includes(ref)) throw new Error(`Manifest verweist auf fehlendes Schema ${ref}`);
+  for (const f of schemas) if (files.includes(f)) throw new Error(`Namenskonflikt: ${f}`);
+  fs.writeFileSync(path.join(out, scorm), zip([
+    { name: 'imsmanifest.xml', data: Buffer.from(manifest, 'utf8') },
+    ...schemas.map((f) => ({ name: f, data: fs.readFileSync(path.join(schemaDir, f)) })),
+    ...files.map((f) => ({ name: f, data: read(f) })),
+  ]));
+  fileCount += ` + imsmanifest.xml + ${schemas.length} Schemata`;
+}
+
+const sums = names.map((n) => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(out, n))).digest('hex')}  ${n}`).join('\n') + '\n';
 fs.writeFileSync(path.join(out, 'SHA256SUMS.txt'), sums);
-for (const n of Object.values(names)) console.log(`Artefakt: release/${n} (${(fs.statSync(path.join(out, n)).size / 1048576).toFixed(2)} MiB, ${files.length} Dateien${n === names.scorm ? ` + imsmanifest.xml + ${schemas.length} Schemata` : ''})`);
+for (const n of names) {
+  const relative = path.relative(app, path.join(out, n));
+  const size = (fs.statSync(path.join(out, n)).size / 1048576).toFixed(2);
+  console.log(`Artefakt: ${relative} (${size} MiB, ${n === scorm ? fileCount : files.length} Dateien)`);
+}
 process.stdout.write(sums);

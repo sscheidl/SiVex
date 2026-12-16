@@ -4,3 +4,5 @@
 *.zip binary
 *.png binary
 *.gz binary
+# Unveränderte Archivdateien für die Embed Edition (einschließlich Zeilenenden und Leerzeichen).
+embed/public/molecules/*.cif -text -whitespace

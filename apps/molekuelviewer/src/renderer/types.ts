@@ -21,6 +21,8 @@ export interface LayerSpec {
   readonly color: ColorScheme;
   /** CSS-Farbe für color = 'uniform' */
   readonly uniformColor: string;
+  /** Optionale Farben je Autor-Kettenkennung für color = 'chain'. */
+  readonly chainColors?: Readonly<Record<string, string>>;
   /** 0 … 1 */
   readonly opacity: number;
   readonly scope: LayerScope;
@@ -37,6 +39,7 @@ export interface RenderOptions {
   readonly aromaticStyle: AromaticStyle;
   readonly quality: QualityProfile;
   readonly theme: Theme;
+  readonly backgroundColor?: string;
   readonly projection: Projection;
   /** 'AU' asymmetrische Einheit, 'BU1' erste biologische Einheit */
   readonly assembly: 'AU' | 'BU1';

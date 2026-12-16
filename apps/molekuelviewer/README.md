@@ -39,3 +39,7 @@ npm run molecules    # kleine Moleküle neu erzeugen (Python + RDKit)
 ```
 
 Dokumentation: [Anforderungen](docs/SPECIFICATION.md) · [Architektur](docs/ARCHITECTURE.md) · [Wissenschaftliche Standards](docs/SCIENTIFIC_STANDARDS.md) · [Teststrategie](docs/TEST_PLAN.md) · [Testbericht](docs/TESTBERICHT.md) · [Moleküldaten](docs/MOLEKUELDATEN.md) · [Lizenzen](docs/LIZENZEN.md) · [Übergabe](HANDOVER.md)
+
+## Embed Edition für Schulwebseiten
+
+Der statische Hämoglobin-Viewer hat einen eigenen Build und ein separates Web-ZIP. [Build, lokales Profil und Joomla-Einbindung](embed/README.md)
